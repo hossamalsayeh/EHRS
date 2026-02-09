@@ -8,18 +8,3 @@ class PrescriptionModel {
   });
 }
 
-
-
-
-
-
-
-
-// class PrescriptionModel {
-//   final String image;
-
-//   PrescriptionModel({
-//     required this.image,
-    
-//     });
-// }

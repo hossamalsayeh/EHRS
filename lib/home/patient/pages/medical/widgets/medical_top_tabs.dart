@@ -18,7 +18,7 @@ class MedicalTopTabs extends StatelessWidget {
       textDirection:
           LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12,vertical: 8),
         child: Row(
           children: [
             _item(index: 0, icon: Icons.history_rounded, titleKey: 'medicalHistory'),

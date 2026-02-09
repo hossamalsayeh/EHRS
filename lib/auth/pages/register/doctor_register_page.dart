@@ -24,37 +24,33 @@ class _DoctorRegisterPageState extends State<DoctorRegisterPage> {
   Widget build(BuildContext context) {
     return RegisterBasePage(
       title: LocaleHelper.tr('registerDoctorTitle'),
-      extraFieldHint:LocaleHelper.tr('doctorId'),
+      extraFieldHint: LocaleHelper.tr('doctorId'),
       extraController: controller,
-      onSubmit: ({
-        required name,
-        required extra,
-        required email,
-        required password,
-      }) {
-        if (!mockDoctorIds.contains(extra)) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(LocaleHelper.tr('doctorIdInvalid'),)),
-          );
-          return;
-        }
+      onSubmit:
+          ({required name, required extra, required email, required password}) {
+            if (!mockDoctorIds.contains(extra)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(LocaleHelper.tr('doctorIdInvalid'))),
+              );
+              return;
+            }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocaleHelper.tr('accountCreated'),),            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(LocaleHelper.tr('accountCreated')),
+                backgroundColor: Colors.green,
+                duration: Duration(seconds: 2),
+              ),
+            );
 
-        Future.delayed(Duration(seconds: 2), () {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => HomePage()),
-            (route) => false,
-          );
-        });
-      },
+            Future.delayed(Duration(seconds: 2), () {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => HomePage()),
+                (route) => false,
+              );
+            });
+          },
     );
   }
 }
-

@@ -26,9 +26,6 @@ class _PasswordConfirmFieldsState extends State<PasswordConfirmFields> {
 
     return Column(
       children: [
-        // =========================
-        // كلمة السر
-        // =========================
         TextField(
           controller: widget.passwordController,
           obscureText: hidePassword,
@@ -47,17 +44,12 @@ class _PasswordConfirmFieldsState extends State<PasswordConfirmFields> {
                 });
               },
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
           ),
         ),
 
         SizedBox(height: 15),
 
-        // =========================
-        // تأكيد كلمة السر
-        // =========================
         TextField(
           controller: widget.confirmController,
           obscureText: hideConfirm,
@@ -76,13 +68,10 @@ class _PasswordConfirmFieldsState extends State<PasswordConfirmFields> {
                 });
               },
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
           ),
         ),
       ],
     );
   }
 }
-

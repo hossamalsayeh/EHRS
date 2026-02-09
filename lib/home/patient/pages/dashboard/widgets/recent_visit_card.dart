@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class RecentVisitCard extends StatelessWidget {
@@ -38,7 +37,6 @@ class RecentVisitCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          /// Diagnosis
           Text(
             diagnosis,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -57,14 +55,3 @@ class RecentVisitCard extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -2,7 +2,6 @@
 import 'package:flutter/cupertino.dart';
 
 class DoctorSession {
-  /// بيانات أساسية
   static String doctorId = "DOC-001";
 
   static ValueNotifier<String> nameNotifier = ValueNotifier("Dr. khaled zidan mohamed");
@@ -16,7 +15,6 @@ class DoctorSession {
       "Experienced cardiologist with over 10 years in patient care."
   );
 
-  /// صورة البروفايل
   static ValueNotifier<String?> profileImagePathNotifier = ValueNotifier(null);
 }
 

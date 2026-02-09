@@ -43,7 +43,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
                 ),
                 child: Column(
                   children: [
-                    /// ===== كارت البروفايل مع انيميشن =====
                     _PressableCard(
                       onTap: () async {
                         await Navigator.push(
@@ -81,7 +80,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // الاسم
                                   ValueListenableBuilder<String>(
                                     valueListenable:
                                         PatientSession.nameNotifier,
@@ -96,7 +94,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
                                     },
                                   ),
                                   const SizedBox(height: 4),
-                                  // الرقم القومي
                                   ValueListenableBuilder<String>(
                                     valueListenable:
                                         PatientSession.nationalIdNotifier,
@@ -121,7 +118,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
 
                     const SizedBox(height: 24),
 
-                    /// ===== تغيير اللغة =====
                     MoreItem(
                       icon: Icons.language,
                       title: LocaleHelper.tr('chooseLanguage'),
@@ -130,7 +126,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
                       },
                     ),
 
-                    /// ===== تغيير كلمة المرور =====
                     MoreItem(
                       icon: Icons.lock_outline,
                       title: LocaleHelper.tr('changePassword'),
@@ -144,7 +139,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
                       },
                     ),
 
-                    /// ===== تسجيل الخروج =====
                     MoreItem(
                       icon: Icons.logout,
                       title: LocaleHelper.tr('logout'),
@@ -196,7 +190,6 @@ class _PatientMorePageState extends State<PatientMorePage> {
   }
 }
 
-/// Pressable animation wrapper للكارت البروفايل
 class _PressableCard extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;

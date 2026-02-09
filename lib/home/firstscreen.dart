@@ -144,7 +144,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// ===== محتوى الزر (من غير أي منطق) =====
   Widget userButtonContent({
     required IconData icon,
     required String title,
@@ -183,7 +182,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ================= LANGUAGE DIALOG =================
   void _showLanguageDialog() {
     showDialog(
       context: context,
@@ -217,7 +215,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// ===== Pressable Animation (نفس More بالظبط) =====
 class _PressableCard extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;

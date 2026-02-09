@@ -90,7 +90,6 @@ class ImagingCard extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          /// Radiology image
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -116,7 +115,6 @@ class ImagingCard extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          /// Report title
           Text(
             LocaleHelper.tr('report'),
             style: const TextStyle(

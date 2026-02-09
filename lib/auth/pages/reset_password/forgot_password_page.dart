@@ -25,7 +25,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
       body: GestureDetector(
         onTap: () {
-          FocusScope.of(context).unfocus(); // يخلي الكيبورد يختفي بس مش يمسح الكتابة
+          FocusScope.of(context).unfocus();
         },
         child: SingleChildScrollView(
           padding: EdgeInsets.all(25),
@@ -37,30 +37,24 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               children: [
                 SizedBox(height: 5),
 
-
                 Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 80),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25),
-                  ),
-                  child: Image.asset(
-                    'images/logo.jpeg',
-                    fit: BoxFit.cover,
-                    height: 70, // غير الارتفاع لو حابب
+                  width: double.infinity,
+                  margin: const EdgeInsets.symmetric(horizontal: 80),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    child: Image.asset(
+                      'images/logo.jpeg',
+                      fit: BoxFit.cover,
+                      height: 70,
+                    ),
                   ),
                 ),
-              ),
-
-
 
                 // Icon(Icons.lock_reset, size: 90, color: Colors.blue),
                 SizedBox(height: 50),
-
-
-
 
                 Text(
                   LocaleHelper.tr('forgotPassword'),
@@ -89,30 +83,37 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25)),
+                        borderRadius: BorderRadius.circular(25),
+                      ),
                     ),
                     onPressed: () {
                       if (emailController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content:
-                                Text(
-                                  LocaleHelper.tr('enterEmail'),
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                                ), 
-                          ));           
+                            content: Text(
+                              LocaleHelper.tr('enterEmail'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        );
                         return;
                       }
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              VerifyCodePage(email: emailController.text.trim()),
+                          builder: (_) => VerifyCodePage(
+                            email: emailController.text.trim(),
+                          ),
                         ),
                       );
                     },
-                    child: Text(LocaleHelper.tr('send'),
-                        style: TextStyle(color: Colors.white, fontSize: 18)),
+                    child: Text(
+                      LocaleHelper.tr('send'),
+                      style: TextStyle(color: Colors.white, fontSize: 18),
+                    ),
                   ),
                 ),
               ],
@@ -123,5 +124,3 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 }
-
-

@@ -17,7 +17,6 @@ class _EditPatientProfilePageState extends State<EditPatientProfilePage> {
   final List<String> bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   final List<String> genders = ['male', 'female'];
 
-  // TextEditingControllers ثابتة لكل حقل
   late TextEditingController nameController;
   late TextEditingController emailController;
   late TextEditingController phoneController;
@@ -102,7 +101,6 @@ class _EditPatientProfilePageState extends State<EditPatientProfilePage> {
     );
   }
 
-  /// للـ TextFields العادية المرتبطة بالـ ValueNotifier
   Widget _buildField(String key, ValueNotifier<String> notifier, String labelText, {bool readOnly = false, VoidCallback? onTap}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -123,7 +121,6 @@ class _EditPatientProfilePageState extends State<EditPatientProfilePage> {
     );
   }
 
-  /// للـ TextFields اللي عندهم Controller ثابت
   Widget _buildFieldController(String key, TextEditingController controller, String labelText) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -205,12 +202,10 @@ class _EditPatientProfilePageState extends State<EditPatientProfilePage> {
   void _save() {
     PatientSession.genderNotifier.value = genderKey;
     PatientSession.bloodTypeNotifier.value = bloodTypeKey;
-    // باقي القيم اللي متربطة بالـ controllers تم تحديثها مباشرة في onChanged
     Navigator.pop(context);
   }
 }
 
-/// Pressable Card Animation
 class _PressableCard extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;

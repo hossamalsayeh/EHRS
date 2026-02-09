@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Pressable MoreItem مع انيميشن عند الضغط
 class MoreItem extends StatefulWidget {
   final IconData icon;
   final String title;
@@ -29,7 +28,7 @@ class _MoreItemState extends State<MoreItem> {
       onTapUp: (_) async {
         await Future.delayed(const Duration(milliseconds: 120)); // وقت قصير زي التطبيقات الكبيرة
         if (mounted) setState(() => _pressed = false);
-        widget.onTap(); // هنا بنفتح الصفحة بعد الانيميشن
+        widget.onTap(); 
       },
       onTapCancel: () {
         setState(() => _pressed = false);
@@ -55,7 +54,7 @@ class _MoreItemState extends State<MoreItem> {
             ),
           ),
           trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-          onTap: null, // مهم: نسيبها null عشان ما تعطلش الانيميشن
+          onTap: null, 
         ),
       ),
     );

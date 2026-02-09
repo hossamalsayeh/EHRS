@@ -53,9 +53,7 @@ class _LoginBasePageState extends State<LoginBasePage> {
   }
 
   void showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
@@ -72,35 +70,26 @@ class _LoginBasePageState extends State<LoginBasePage> {
             padding: EdgeInsets.all(25),
             child: Column(
               children: [
-
-
                 Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(right: 20 , left: 20,top: 20,bottom: 10 ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25),
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(
+                    right: 20,
+                    left: 20,
+                    top: 20,
+                    bottom: 10,
                   ),
-                  child: Image.asset(
-                    'images/logo.jpeg',
-                    fit: BoxFit.cover,
-                    height: 140,// غير الارتفاع لو حابب
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    child: Image.asset(
+                      'images/logo.jpeg',
+                      fit: BoxFit.cover,
+                      height: 140,
+                    ),
                   ),
                 ),
-              ),
-
-
-
-                // Icon(widget.icon, size: 90, color: Colors.blue),
-                // SizedBox(height: 15),
-                // Text(
-                //   widget.title,
-                //   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                // ),
-                // SizedBox(height: 20),
-
-
 
                 buildField(
                   controller: emailController,
@@ -202,12 +191,8 @@ class _LoginBasePageState extends State<LoginBasePage> {
         hintText: hint,
         filled: true,
         fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-        ),
-        prefixIcon: isPassword && isArabic
-            ? null
-            : null, // لا حاجة prefixIcon عشان العين تبقى عكس الكلام
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+        prefixIcon: isPassword && isArabic ? null : null,
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
@@ -226,5 +211,3 @@ class _LoginBasePageState extends State<LoginBasePage> {
     );
   }
 }
-
-

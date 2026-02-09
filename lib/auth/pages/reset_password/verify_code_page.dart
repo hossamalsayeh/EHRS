@@ -36,7 +36,9 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
       body: GestureDetector(
         onTap: () {
-          FocusScope.of(context).unfocus(); // يطلع الكيبورد من غير ما يمسح الكتابة
+          FocusScope.of(
+            context,
+          ).unfocus(); // يطلع الكيبورد من غير ما يمسح الكتابة
         },
         child: SingleChildScrollView(
           padding: EdgeInsets.all(25),
@@ -48,31 +50,23 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
               children: [
                 SizedBox(height: 5),
                 Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 80),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25),
-                  ),
-                  child: Image.asset(
-                    'images/logo.jpeg',
-                    fit: BoxFit.cover,
-                    height: 70, // غير الارتفاع لو حابب
+                  width: double.infinity,
+                  margin: const EdgeInsets.symmetric(horizontal: 80),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    child: Image.asset(
+                      'images/logo.jpeg',
+                      fit: BoxFit.cover,
+                      height: 70,
+                    ),
                   ),
                 ),
-              ),
-
-
-
 
                 // Icon(Icons.verified, size: 90, color: Colors.blue),
                 SizedBox(height: 50),
-
-
-
-
-
 
                 Text(
                   LocaleHelper.tr('verifyCode'),
@@ -101,12 +95,13 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25)),
+                        borderRadius: BorderRadius.circular(25),
+                      ),
                     ),
                     onPressed: () {
                       if (codeController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(LocaleHelper.tr('enterCode'),)),
+                          SnackBar(content: Text(LocaleHelper.tr('enterCode'))),
                         );
                         return;
                       }
@@ -114,8 +109,9 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => ResetPasswordPage(
-                              email: widget.email,
-                              code: codeController.text.trim()),
+                            email: widget.email,
+                            code: codeController.text.trim(),
+                          ),
                         ),
                       );
                     },
@@ -133,4 +129,3 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     );
   }
 }
-

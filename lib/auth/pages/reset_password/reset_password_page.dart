@@ -34,7 +34,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       backgroundColor: Colors.grey[50],
       body: GestureDetector(
         onTap: () {
-          FocusScope.of(context).unfocus(); // يطلع الكيبورد بدون مسح الكتابة
+          FocusScope.of(context).unfocus(); 
         },
         child: SingleChildScrollView(
           padding: EdgeInsets.all(25),
@@ -56,7 +56,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   child: Image.asset(
                     'images/logo.jpeg',
                     fit: BoxFit.cover,
-                    height: 70, // غير الارتفاع لو حابب
+                    height: 70, 
                   ),
                 ),
               ),

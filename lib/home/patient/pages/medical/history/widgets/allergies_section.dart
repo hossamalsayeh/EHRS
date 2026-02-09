@@ -40,7 +40,7 @@ class AllergiesSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.15), // ظل أزرق فاتح
+            color: Colors.blue.withOpacity(0.15), 
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
@@ -133,7 +133,6 @@ class AllergiesSection extends StatelessWidget {
   }
 }
 
-/// Edit button with long press feedback and blue shadow
 class _AnimatedIconButton extends StatefulWidget {
   final VoidCallback onTap;
 
@@ -183,7 +182,6 @@ class _AnimatedIconButtonState extends State<_AnimatedIconButton> {
   }
 }
 
-/// Save button with visible press duration and blue shadow
 class _PressableButton extends StatefulWidget {
   final String text;
   final VoidCallback onTap;

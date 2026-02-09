@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_dashboard_page.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -33,10 +32,13 @@ class RecentVisitsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // التاريخ مع أيقونة صغيرة
               Row(
                 children: [
-                  const Icon(Icons.calendar_today, size: 16, color: Colors.blue),
+                  const Icon(
+                    Icons.calendar_today,
+                    size: 16,
+                    color: Colors.blue,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     visit['date'],
@@ -50,10 +52,13 @@ class RecentVisitsSection extends StatelessWidget {
               ),
               const SizedBox(height: 6),
 
-              // التشخيص بشكل عنوان أكبر
               Row(
                 children: [
-                  const Icon(Icons.medical_services, size: 16, color: Colors.redAccent),
+                  const Icon(
+                    Icons.medical_services,
+                    size: 16,
+                    color: Colors.redAccent,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -69,7 +74,6 @@ class RecentVisitsSection extends StatelessWidget {
               ),
               const SizedBox(height: 4),
 
-              // الملاحظات بشكل وصف صغير
               if (visit['notes'] != null && visit['notes'].isNotEmpty)
                 Row(
                   children: [
@@ -113,24 +117,3 @@ class RecentVisitsSection extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
