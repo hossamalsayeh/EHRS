@@ -2,7 +2,7 @@ import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_dashboard_pag
 import 'package:flutter/material.dart';
 import 'pages/appointments/pages/patient_appointments_page.dart';
 import 'pages/medical/medical_home_page.dart';
-import 'pages/more/patient_more_page.dart';
+import 'pages/more/pages/patient_more_page.dart';
 import 'widgets/patient_bottom_nav.dart';
 
 class PatientMainScreen extends StatefulWidget {

@@ -313,6 +313,18 @@ class LocaleHelper {
    "edit_allergies":"تعديل الحساسية",
    "edit_surgeries":"تعديل العمليات الجراحية",
 
+
+  "doctorDashboard": "الرئيسية",
+  "doctorAppointments": "الحجوزات",
+  "doctorPatients": "المرضى",
+  "doctorMore": "المزيد",
+   "medical_license": "الرخصة الطبية",
+  "specialty": "التخصص",
+  "affiliatedhospital": "المستشفى التابع له",
+  "area": "المنطقة",
+  "about": "عن الطبيب",
+  "medical_records": "السجلات الطبية"
+
     },
    'en': {
 //       // ============= Home Page =============
@@ -584,6 +596,18 @@ class LocaleHelper {
    "edit_chronic_diseases":"Edit Chronic Diseases",
    "edit_allergies":"Edit Allergies",
    "edit_surgeries":"Edit Surgeries",
+
+
+  "doctorDashboard": "Dashboard",
+  "doctorAppointments": "Appointments",
+  "doctorPatients": "Patients",
+  "doctorMore": "More",
+  "medical_license": "Medical License",
+  "specialty": "Specialty",
+  "affiliatedhospital": "Affiliated Hospital",
+  "area": "Area",
+  "about": "About",
+  "medical_records": "Medical Records"
 
 
 

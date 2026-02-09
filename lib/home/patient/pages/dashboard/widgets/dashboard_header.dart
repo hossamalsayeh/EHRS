@@ -54,39 +54,87 @@ class DashboardHeader extends StatelessWidget {
             const SizedBox(width: 10),
 
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    PatientSession.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      "${LocaleHelper.tr('patient_id')} ${PatientSession.patientId}",
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.blue,
-                      ),
-                    ),
-                  ),
-                ],
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // الاسم
+      ValueListenableBuilder<String>(
+        valueListenable: PatientSession.nameNotifier,
+        builder: (context, name, _) {
+          return Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          );
+        },
+      ),
+      const SizedBox(height: 4),
+      // رقم المريض
+      ValueListenableBuilder<String>(
+        valueListenable: PatientSession.patientIdNotifier,
+        builder: (context, id, _) {
+          return Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              "${LocaleHelper.tr('patient_id')} $id",
+              style: const TextStyle(
+                fontSize: 11,
+                color: Colors.blue,
               ),
             ),
+          );
+        },
+      ),
+    ],
+  ),
+),
+
+
+            // Expanded(
+            //   child: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //       Text(
+            //         PatientSession.name,
+            //         maxLines: 1,
+            //         overflow: TextOverflow.ellipsis,
+            //         style: const TextStyle(
+            //           fontSize: 14,
+            //           fontWeight: FontWeight.w600,
+            //         ),
+            //       ),
+            //       const SizedBox(height: 4),
+            //       Container(
+            //         padding: const EdgeInsets.symmetric(
+            //           horizontal: 8,
+            //           vertical: 2,
+            //         ),
+            //         decoration: BoxDecoration(
+            //           color: Colors.blue.withOpacity(0.1),
+            //           borderRadius: BorderRadius.circular(20),
+            //         ),
+            //         child: Text(
+            //           "${LocaleHelper.tr('patient_id')} ${PatientSession.patientId}",
+            //           style: const TextStyle(
+            //             fontSize: 11,
+            //             color: Colors.blue,
+            //           ),
+            //         ),
+            //       ),
+            //     ],
+            //   ),
+            // ),
 
             const Icon(
               Icons.chevron_right,

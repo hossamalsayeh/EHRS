@@ -1,3 +1,277 @@
+
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:ehr_app/auth/pages/login/login_admin_page.dart';
+import 'package:ehr_app/auth/pages/login/login_doctor_page.dart';
+import 'package:ehr_app/auth/pages/login/login_patient_page.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:flutter/material.dart';
+
+class HomePage extends StatefulWidget {
+  @override
+  _HomePageState createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  Widget build(BuildContext context) {
+    bool isArabic = LocaleHelper.currentLanguage == 'ar';
+
+    return Directionality(
+      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        backgroundColor: Colors.grey[50],
+        appBar: AppBar(
+          backgroundColor: Colors.grey[50],
+          elevation: 0,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.language, color: Colors.blue),
+              onPressed: () {
+                _showLanguageDialog();
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 25),
+
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(25),
+                    topRight: Radius.circular(25),
+                  ),
+                  child: Image.asset(
+                    'images/back.jpeg',
+                    fit: BoxFit.cover,
+                    height: 250,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                margin: const EdgeInsets.symmetric(horizontal: 80),
+                child: Center(
+                  child: Text(
+                    LocaleHelper.tr('chooseUserType'),
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.all(1.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _PressableCard(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => LoginAdminPage()),
+                            );
+                          },
+                          child: userButtonContent(
+                            icon: FontAwesomeIcons.userGear,
+                            title: LocaleHelper.tr('systemAdmin'),
+                            subtitle: LocaleHelper.tr('adminDescription'),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _PressableCard(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => LoginPatientPage()),
+                            );
+                          },
+                          child: userButtonContent(
+                            icon: FontAwesomeIcons.user,
+                            title: LocaleHelper.tr('patient'),
+                            subtitle: LocaleHelper.tr('patientDescription'),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _PressableCard(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => LoginDoctorPage()),
+                            );
+                          },
+                          child: userButtonContent(
+                            icon: FontAwesomeIcons.userDoctor,
+                            title: LocaleHelper.tr('doctor'),
+                            subtitle: LocaleHelper.tr('doctorDescription'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 50),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ===== محتوى الزر (من غير أي منطق) =====
+  Widget userButtonContent({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 60),
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon.fontFamily == 'FontAwesomeSolid'
+              ? FaIcon(icon, size: 45, color: Colors.blue)
+              : Icon(icon, size: 45, color: Colors.blue),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 12),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================= LANGUAGE DIALOG =================
+  void _showLanguageDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(LocaleHelper.tr('chooseLanguage')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('🇪🇬 العربية'),
+              onTap: () {
+                setState(() {
+                  LocaleHelper.changeLanguage('ar');
+                  Navigator.pop(context);
+                });
+              },
+            ),
+            ListTile(
+              title: const Text('English 🇺🇸'),
+              onTap: () {
+                setState(() {
+                  LocaleHelper.changeLanguage('en');
+                  Navigator.pop(context);
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ===== Pressable Animation (نفس More بالظبط) =====
+class _PressableCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _PressableCard({
+    required this.child,
+    required this.onTap,
+  });
+
+  @override
+  State<_PressableCard> createState() => _PressableCardState();
+}
+
+class _PressableCardState extends State<_PressableCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) async {
+        await Future.delayed(const Duration(milliseconds: 120));
+        if (mounted) setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        transform:
+            _pressed ? (Matrix4.identity()..scale(0.96)) : Matrix4.identity(),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // import 'package:ehr_app/auth/pages/login/login_admin_page.dart';
 // import 'package:ehr_app/auth/pages/login/login_doctor_page.dart';
@@ -282,206 +556,206 @@
 
 
 
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:ehr_app/auth/pages/login/login_admin_page.dart';
-import 'package:ehr_app/auth/pages/login/login_doctor_page.dart';
-import 'package:ehr_app/auth/pages/login/login_patient_page.dart';
-import 'package:ehr_app/utils/locale_helper.dart';
-import 'package:flutter/material.dart';
+// import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+// import 'package:ehr_app/auth/pages/login/login_admin_page.dart';
+// import 'package:ehr_app/auth/pages/login/login_doctor_page.dart';
+// import 'package:ehr_app/auth/pages/login/login_patient_page.dart';
+// import 'package:ehr_app/utils/locale_helper.dart';
+// import 'package:flutter/material.dart';
 
-class HomePage extends StatefulWidget {
-  @override
-  _HomePageState createState() => _HomePageState();
-}
+// class HomePage extends StatefulWidget {
+//   @override
+//   _HomePageState createState() => _HomePageState();
+// }
 
-class _HomePageState extends State<HomePage> {
-  @override
-  Widget build(BuildContext context) {
-    bool isArabic = LocaleHelper.currentLanguage == 'ar';
+// class _HomePageState extends State<HomePage> {
+//   @override
+//   Widget build(BuildContext context) {
+//     bool isArabic = LocaleHelper.currentLanguage == 'ar';
 
-    return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: Colors.grey[50],
-        appBar: AppBar(
-          backgroundColor: Colors.grey[50],
-          elevation: 0,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.language, color: Colors.blue),
-              onPressed: () {
-                _showLanguageDialog();
-              },
-            ),
-          ],
-        ),
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 25),
+//     return Directionality(
+//       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+//       child: Scaffold(
+//         backgroundColor: Colors.grey[50],
+//         appBar: AppBar(
+//           backgroundColor: Colors.grey[50],
+//           elevation: 0,
+//           actions: [
+//             IconButton(
+//               icon: const Icon(Icons.language, color: Colors.blue),
+//               onPressed: () {
+//                 _showLanguageDialog();
+//               },
+//             ),
+//           ],
+//         ),
+//         body: SingleChildScrollView(
+//           child: Column(
+//             children: [
+//               const SizedBox(height: 25),
 
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25),
-                  ),
-                  child: Image.asset(
-                    'images/back.jpeg',
-                    fit: BoxFit.cover,
-                    height: 250,
-                  ),
-                ),
-              ),
+//               Container(
+//                 width: double.infinity,
+//                 margin: const EdgeInsets.symmetric(horizontal: 20),
+//                 child: ClipRRect(
+//                   borderRadius: const BorderRadius.only(
+//                     topLeft: Radius.circular(25),
+//                     topRight: Radius.circular(25),
+//                   ),
+//                   child: Image.asset(
+//                     'images/back.jpeg',
+//                     fit: BoxFit.cover,
+//                     height: 250,
+//                   ),
+//                 ),
+//               ),
 
-              const SizedBox(height: 20),
+//               const SizedBox(height: 20),
 
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                margin: const EdgeInsets.symmetric(horizontal: 80),
-                child: Center(
-                  child: Text(
-                    LocaleHelper.tr('chooseUserType'),
-                    style: const TextStyle(color: Colors.black, fontSize: 14 ,fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
+//               Container(
+//                 padding: const EdgeInsets.symmetric(vertical: 12),
+//                 decoration: BoxDecoration(
+//                   color: Colors.white,
+//                   borderRadius: BorderRadius.circular(20),
+//                 ),
+//                 margin: const EdgeInsets.symmetric(horizontal: 80),
+//                 child: Center(
+//                   child: Text(
+//                     LocaleHelper.tr('chooseUserType'),
+//                     style: const TextStyle(color: Colors.black, fontSize: 14 ,fontWeight: FontWeight.bold),
+//                     textAlign: TextAlign.center,
+//                   ),
+//                 ),
+//               ),
 
-              const SizedBox(height: 25),
+//               const SizedBox(height: 25),
 
-              IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.all(1.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: userButton(
-                          icon: FontAwesomeIcons.userGear, // Admin
-                          title: LocaleHelper.tr('systemAdmin'),
-                          subtitle: LocaleHelper.tr('adminDescription'),
-                          page: LoginAdminPage(),
-                        ),
-                      ),
-                      Expanded(
-                        child: userButton(
-                          icon: FontAwesomeIcons.user, // Patient
-                          title: LocaleHelper.tr('patient'),
-                          subtitle: LocaleHelper.tr('patientDescription'),
-                          page: LoginPatientPage(),
-                        ),
-                      ),
-                      Expanded(
-                        child: userButton(
-                          icon: FontAwesomeIcons.userDoctor, // Doctor
-                          title: LocaleHelper.tr('doctor'),
-                          subtitle: LocaleHelper.tr('doctorDescription'),
-                          page: LoginDoctorPage(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+//               IntrinsicHeight(
+//                 child: Padding(
+//                   padding: const EdgeInsets.all(1.0),
+//                   child: Row(
+//                     crossAxisAlignment: CrossAxisAlignment.stretch,
+//                     children: [
+//                       Expanded(
+//                         child: userButton(
+//                           icon: FontAwesomeIcons.userGear, // Admin
+//                           title: LocaleHelper.tr('systemAdmin'),
+//                           subtitle: LocaleHelper.tr('adminDescription'),
+//                           page: LoginAdminPage(),
+//                         ),
+//                       ),
+//                       Expanded(
+//                         child: userButton(
+//                           icon: FontAwesomeIcons.user, // Patient
+//                           title: LocaleHelper.tr('patient'),
+//                           subtitle: LocaleHelper.tr('patientDescription'),
+//                           page: LoginPatientPage(),
+//                         ),
+//                       ),
+//                       Expanded(
+//                         child: userButton(
+//                           icon: FontAwesomeIcons.userDoctor, // Doctor
+//                           title: LocaleHelper.tr('doctor'),
+//                           subtitle: LocaleHelper.tr('doctorDescription'),
+//                           page: LoginDoctorPage(),
+//                         ),
+//                       ),
+//                     ],
+//                   ),
+//                 ),
+//               ),
 
-              const SizedBox(height: 50),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+//               const SizedBox(height: 50),
+//             ],
+//           ),
+//         ),
+//       ),
+//     );
+//   }
 
-  // ================= USER BUTTON =================
-  Widget userButton({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Widget page,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 60),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // دعم Material + FontAwesome
-            icon.fontFamily == 'FontAwesomeSolid'
-                ? FaIcon(icon, size: 45, color: Colors.blue)
-                : Icon(icon, size: 45, color: Colors.blue),
+//   // ================= USER BUTTON =================
+//   Widget userButton({
+//     required IconData icon,
+//     required String title,
+//     required String subtitle,
+//     required Widget page,
+//   }) {
+//     return GestureDetector(
+//       onTap: () {
+//         Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+//       },
+//       child: Container(
+//         padding: const EdgeInsets.symmetric(vertical: 60),
+//         decoration: BoxDecoration(
+//           color: Colors.white,
+//           borderRadius: BorderRadius.circular(20),
+//         ),
+//         margin: const EdgeInsets.symmetric(horizontal: 3),
+//         child: Column(
+//           mainAxisAlignment: MainAxisAlignment.center,
+//           children: [
+//             // دعم Material + FontAwesome
+//             icon.fontFamily == 'FontAwesomeSolid'
+//                 ? FaIcon(icon, size: 45, color: Colors.blue)
+//                 : Icon(icon, size: 45, color: Colors.blue),
 
-            const SizedBox(height: 10),
+//             const SizedBox(height: 10),
 
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
+//             Text(
+//               title,
+//               style: const TextStyle(
+//                 fontSize: 16,
+//                 fontWeight: FontWeight.bold,
+//               ),
+//               textAlign: TextAlign.center,
+//             ),
 
-            const SizedBox(height: 5),
+//             const SizedBox(height: 5),
 
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 12),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+//             Text(
+//               subtitle,
+//               style: const TextStyle(fontSize: 12),
+//               textAlign: TextAlign.center,
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
 
-  // ================= LANGUAGE DIALOG =================
-  void _showLanguageDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(LocaleHelper.tr('chooseLanguage')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('🇪🇬 العربية'),
-              onTap: () {
-                setState(() {
-                  LocaleHelper.changeLanguage('ar');
-                  Navigator.pop(context);
-                });
-              },
-            ),
-            ListTile(
-              title: const Text('English 🇺🇸'),
-              onTap: () {
-                setState(() {
-                  LocaleHelper.changeLanguage('en');
-                  Navigator.pop(context);
-                });
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+//   // ================= LANGUAGE DIALOG =================
+//   void _showLanguageDialog() {
+//     showDialog(
+//       context: context,
+//       builder: (context) => AlertDialog(
+//         title: Text(LocaleHelper.tr('chooseLanguage')),
+//         content: Column(
+//           mainAxisSize: MainAxisSize.min,
+//           children: [
+//             ListTile(
+//               title: const Text('🇪🇬 العربية'),
+//               onTap: () {
+//                 setState(() {
+//                   LocaleHelper.changeLanguage('ar');
+//                   Navigator.pop(context);
+//                 });
+//               },
+//             ),
+//             ListTile(
+//               title: const Text('English 🇺🇸'),
+//               onTap: () {
+//                 setState(() {
+//                   LocaleHelper.changeLanguage('en');
+//                   Navigator.pop(context);
+//                 });
+//               },
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 
 
