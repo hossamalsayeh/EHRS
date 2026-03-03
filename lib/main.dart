@@ -1,4 +1,6 @@
-import 'package:ehr_app/home/firstscreen.dart';
+
+import 'package:ehr_app/core/design_system/app_theme.dart';
+import 'package:ehr_app/home/first_screen.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,9 +17,14 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
 
+      theme: AppTheme.lightTheme,
+
       locale: LocaleHelper.currentLocale,
 
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      supportedLocales: const [
+        Locale('ar'),
+        Locale('en'),
+      ],
 
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -27,14 +34,17 @@ class MyApp extends StatelessWidget {
 
       builder: (context, child) {
         return Directionality(
-          textDirection: LocaleHelper.isRTL()
-              ? TextDirection.rtl
-              : TextDirection.ltr,
+          textDirection:
+              LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
           child: child!,
         );
       },
 
-      home: HomePage(),
+      home: const FirstScreen(),
     );
   }
 }
+
+
+
+

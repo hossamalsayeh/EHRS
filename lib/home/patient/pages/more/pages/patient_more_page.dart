@@ -1,22 +1,35 @@
 import 'dart:io';
-import 'package:ehr_app/core/services/patient/patient_profile_service.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
+import 'package:ehr_app/core/session/auth_session.dart';
 import 'package:ehr_app/home/change_password/change_password_page.dart';
-import 'package:ehr_app/home/firstscreen.dart';
+import 'package:ehr_app/home/first_screen.dart';
 import 'package:ehr_app/home/patient/pages/profile/pages/patient_profile_page.dart';
 import 'package:flutter/material.dart';
 import '../widgets/more_item.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
 class PatientMorePage extends StatefulWidget {
-  const PatientMorePage({super.key});
+  final String patientId;
+  const PatientMorePage({super.key, required this.patientId});
 
   @override
   State<PatientMorePage> createState() => _PatientMorePageState();
 }
 
 class _PatientMorePageState extends State<PatientMorePage> {
+  late final Map<String, dynamic> patient;
+
+  @override
+  void initState() {
+    super.initState();
+    patient = FakePatientsService.getPatientById(widget.patientId) ?? {};
+  }
+
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
+
     return ValueListenableBuilder<String?>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, lang, _) {
@@ -25,21 +38,23 @@ class _PatientMorePageState extends State<PatientMorePage> {
               ? TextDirection.rtl
               : TextDirection.ltr,
           child: Scaffold(
-            backgroundColor: const Color(0xffF7F8FA),
+            // backgroundColor: const Color(0xffF7F8FA),
             appBar: AppBar(
               title: Text(
                 LocaleHelper.tr('more'),
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: r.sp(22),
+                ),
               ),
-              backgroundColor: Colors.white,
             ),
             body: SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.only(
-                  bottom: 16,
-                  left: 16,
-                  right: 16,
-                  top: 20,
+                padding: EdgeInsets.only(
+                  bottom: r.h(16),
+                  left: r.w(16),
+                  right: r.w(16),
+                  top: r.h(20),
                 ),
                 child: Column(
                   children: [
@@ -48,79 +63,64 @@ class _PatientMorePageState extends State<PatientMorePage> {
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const PatientProfilePage(),
+                            builder: (_) => PatientProfilePage(
+                              patientId: widget.patientId,
+                              isReadOnly: false,
+                            ),
                           ),
                         );
                         setState(() {});
                       },
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(r.w(16)),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(r.w(16)),
                         ),
                         child: Row(
                           children: [
-                            ValueListenableBuilder<String?>(
-                              valueListenable:
-                                  PatientSession.profileImagePathNotifier,
-                              builder: (context, path, _) {
-                                return CircleAvatar(
-                                  radius: 22,
-                                  backgroundImage: path != null
-                                      ? FileImage(File(path))
-                                      : const AssetImage("images/patient.avif")
-                                            as ImageProvider,
-                                );
-                              },
+                            CircleAvatar(
+                              radius: r.w(18),
+                              backgroundImage: patient['image'] != null
+                                  ? FileImage(File(patient['image']))
+                                  : const AssetImage("images/patient.avif")
+                                        as ImageProvider,
                             ),
-                            const SizedBox(width: 16),
-
+                            SizedBox(width: r.w(16)),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ValueListenableBuilder<String>(
-                                    valueListenable:
-                                        PatientSession.nameNotifier,
-                                    builder: (context, name, _) {
-                                      return Text(
-                                        name,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      );
-                                    },
+                                  Text(
+                                    patient['name'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: r.sp(14),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  ValueListenableBuilder<String>(
-                                    valueListenable:
-                                        PatientSession.nationalIdNotifier,
-                                    builder: (context, id, _) {
-                                      return Text(
-                                        id,
-                                        style: const TextStyle(
-                                          color: Colors.grey,
-                                        ),
-                                      );
-                                    },
+                                  SizedBox(height: r.h(4)),
+                                  Text(
+                                    patient['id'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: r.sp(12),
+                                      color: Colors.grey,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-
-                            const Icon(Icons.arrow_forward_ios, size: 16),
+                            Icon(Icons.arrow_forward_ios, size: r.w(16)),
                           ],
                         ),
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    SizedBox(height: r.h(24)),
 
                     MoreItem(
                       icon: Icons.language,
                       title: LocaleHelper.tr('chooseLanguage'),
+                      scale: r.scaleWidth,
                       onTap: () {
                         _showLanguageDialog(context);
                       },
@@ -129,6 +129,7 @@ class _PatientMorePageState extends State<PatientMorePage> {
                     MoreItem(
                       icon: Icons.lock_outline,
                       title: LocaleHelper.tr('changePassword'),
+                      scale: r.scaleWidth,
                       onTap: () {
                         Navigator.push(
                           context,
@@ -143,10 +144,14 @@ class _PatientMorePageState extends State<PatientMorePage> {
                       icon: Icons.logout,
                       title: LocaleHelper.tr('logout'),
                       color: Colors.red,
-                      onTap: () {
+                      scale: r.scaleWidth,
+                      onTap: () async {
+                        await AuthSession.logout();
                         Navigator.pushAndRemoveUntil(
                           context,
-                          MaterialPageRoute(builder: (_) => HomePage()),
+                          MaterialPageRoute(
+                            builder: (_) => const FirstScreen(),
+                          ),
                           (route) => false,
                         );
                       },
@@ -205,6 +210,8 @@ class _PressableCardState extends State<_PressableCard> {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
+
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) async {
@@ -224,216 +231,3 @@ class _PressableCardState extends State<_PressableCard> {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import 'dart:io';
-// import 'package:ehr_app/core/services/patient/patient_profile_service.dart';
-// import 'package:ehr_app/home/change_password/change_password_page.dart';
-// import 'package:ehr_app/home/firstscreen.dart';
-// import 'package:ehr_app/home/patient/pages/profile/pages/patient_profile_page.dart';
-// import 'package:flutter/material.dart';
-// import 'widgets/more_item.dart';
-// import 'package:ehr_app/utils/locale_helper.dart';
-
-// class PatientMorePage extends StatefulWidget {
-//   const PatientMorePage({super.key});
-
-//   @override
-//   State<PatientMorePage> createState() => _PatientMorePageState();
-// }
-
-// class _PatientMorePageState extends State<PatientMorePage> {
-//   @override
-//   Widget build(BuildContext context) {
-//     return ValueListenableBuilder<String?>(
-//       valueListenable: LocaleHelper.languageNotifier,
-//       builder: (context, lang, _) {
-//         return Directionality(
-//           textDirection: LocaleHelper.isRTL()
-//               ? TextDirection.rtl
-//               : TextDirection.ltr,
-//           child: Scaffold(
-//             backgroundColor: const Color(0xffF7F8FA),
-//             appBar: AppBar(
-//           title: Text(
-//             LocaleHelper.tr('more'),
-//             style: TextStyle(
-//               fontWeight: FontWeight.bold,
-//             ),
-//             ),
-//           backgroundColor:  Colors.white,
-//            ),
-//             body: SafeArea(
-//               child: SingleChildScrollView(
-//                 padding: const EdgeInsets.only(
-//                     bottom: 16, left: 16, right: 16, top: 20),
-//                 child: Column(
-//                   children: [
-//                     /// ===== كارت البروفايل =====
-//                     GestureDetector(
-//                       onTap: () async {
-//                         await Navigator.push(
-//                           context,
-//                           MaterialPageRoute(
-//                             builder: (_) => const PatientProfilePage(),
-//                           ),
-//                         );
-//                         setState(() {}); // للتحديث لو فيه تغييرات تانية
-//                       },
-//                       child: Container(
-//                         padding: const EdgeInsets.all(16),
-//                         decoration: BoxDecoration(
-//                           color: Colors.white,
-//                           borderRadius: BorderRadius.circular(16),
-//                         ),
-//                         child: Row(
-//                           children: [
-//                             /// ===== الصورة باستخدام ValueListenableBuilder مع الافتراضي =====
-//                             ValueListenableBuilder<String?>(
-//                               valueListenable:
-//                                   PatientSession.profileImagePathNotifier,
-//                               builder: (context, path, _) {
-//                                 return CircleAvatar(
-//                                   radius: 22,
-//                                   backgroundImage: path != null
-//                                       ? FileImage(File(path))
-//                                       : const AssetImage("images/patient.avif")
-//                                           as ImageProvider,
-//                                 );
-//                               },
-//                             ),
-//                             const SizedBox(width: 16),
-//                             Expanded(
-//                               child: Column(
-//                                 crossAxisAlignment: CrossAxisAlignment.start,
-//                                 children: [
-//                                   Text(
-//                                     PatientSession.name,
-//                                     style: const TextStyle(
-//                                       fontSize: 16,
-//                                       fontWeight: FontWeight.bold,
-//                                     ),
-//                                   ),
-//                                   const SizedBox(height: 4),
-//                                   Text(
-//                                     PatientSession.nationalId,
-//                                     style:
-//                                         const TextStyle(color: Colors.grey),
-//                                   ),
-//                                 ],
-//                               ),
-//                             ),
-//                             const Icon(Icons.arrow_forward_ios, size: 16),
-//                           ],
-//                         ),
-//                       ),
-//                     ),
-
-//                     const SizedBox(height: 24),
-
-//                     /// ===== تغيير اللغة =====
-//                     MoreItem(
-//                       icon: Icons.language,
-//                       title: LocaleHelper.tr('chooseLanguage'),
-//                       onTap: () {
-//                         _showLanguageDialog(context);
-//                       },
-//                     ),
-
-//                     /// ===== تغيير كلمة المرور =====
-//                     MoreItem(
-//                       icon: Icons.lock_outline,
-//                       title: LocaleHelper.tr('changePassword'),
-//                       onTap: () {
-//                         Navigator.push(
-//                           context,
-//                           MaterialPageRoute(
-//                               builder: (_) => const ChangePasswordPage()),
-//                         );
-//                       },
-//                     ),
-
-//                     /// ===== تسجيل الخروج =====
-//                     MoreItem(
-//                       icon: Icons.logout,
-//                       title: LocaleHelper.tr('logout'),
-//                       color: Colors.red,
-//                       onTap: () {
-//                         Navigator.pushAndRemoveUntil(
-//                           context,
-//                           MaterialPageRoute(builder: (_) => HomePage()),
-//                           (route) => false,
-//                         );
-//                       },
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//           ),
-//         );
-//       },
-//     );
-//   }
-
-//   void _showLanguageDialog(BuildContext context) {
-//     showDialog(
-//       context: context,
-//       builder: (context) => AlertDialog(
-//         title: Text(LocaleHelper.tr('chooseLanguage')),
-//         content: Column(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             ListTile(
-//               title: const Text('🇪🇬 العربية'),
-//               onTap: () {
-//                 LocaleHelper.changeLanguage('ar');
-//                 Navigator.pop(context);
-//               },
-//             ),
-//             ListTile(
-//               title: const Text('English 🇺🇸'),
-//               onTap: () {
-//                 LocaleHelper.changeLanguage('en');
-//                 Navigator.pop(context);
-//               },
-//             ),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

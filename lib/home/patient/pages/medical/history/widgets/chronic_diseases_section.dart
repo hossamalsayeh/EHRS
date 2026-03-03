@@ -1,240 +1,129 @@
 
-import 'package:ehr_app/home/patient/pages/medical/history/widgets/section_container.dart';
 import 'package:flutter/material.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
 class ChronicDiseasesSection extends StatelessWidget {
-  final List<String> diseases;
-  final Function(String) onAdd;
-  final Function(int, String) onEdit;
-  final Function(int) onRemove;
+  final String? disease; 
+  final Function(String) onEdit;
 
   const ChronicDiseasesSection({
     super.key,
-    required this.diseases,
-    required this.onAdd,
+    required this.disease,
     required this.onEdit,
-    required this.onRemove,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SectionContainer(
-      title: LocaleHelper.tr('chronic_diseases'),
-      buttonText: LocaleHelper.tr('add'),
-      onAddPressed: () => _openDialog(context, null, null),
-      children: diseases.asMap().entries.map((e) {
-        return _buildCard(context, e.key, e.value);
-      }).toList(),
-    );
-  }
+    final r = Responsive(context);
 
-  Widget _buildCard(BuildContext context, int index, String value) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Red dot
-          Container(
-            width: 7,
-            height: 7,
-            margin: const EdgeInsets.only(right: 10),
-            decoration: const BoxDecoration(
-              color: Colors.redAccent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          LocaleHelper.tr('chronic_diseases'),
+          style: TextStyle(fontSize: r.sp(16), fontWeight: FontWeight.bold , color: Theme.of(context).primaryColor),
+        ),
+        SizedBox(height: r.h(8)),
+
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(r.w(16)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black12,
+                blurRadius: 6,
+                offset: Offset(0, 3),
               ),
-            ),
+            ],
           ),
-          _AnimatedIconButton(
-            onTap: () => _openDialog(context, index, value),
+          padding: EdgeInsets.symmetric(horizontal: r.w(12), vertical: r.h(12)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  disease ?? LocaleHelper.tr('no_chronic_disease'),
+                  style: TextStyle(
+                    fontSize: r.sp(14),
+                    fontWeight: FontWeight.w600,
+                    color: disease != null ? Colors.black87 : Colors.grey,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _openEditDialog(context, disease ?? '', onEdit),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: r.w(12), vertical: r.h(6)),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(r.w(12)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit, size: r.sp(16), color: Colors.blue),
+                      SizedBox(width: r.w(4)),
+                      Text(
+                        LocaleHelper.tr('edit'),
+                        style: TextStyle(
+                          fontSize: r.sp(14),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  void _openDialog(BuildContext context, int? index, String? value) {
-    final controller = TextEditingController(text: value ?? '');
-    final isRtl = LocaleHelper.isRTL();
+  void _openEditDialog(BuildContext context, String current, Function(String) onEdit) async {
+    final r = Responsive(context);
+    final controller = TextEditingController(text: current);
+
+    await Future.delayed(const Duration(milliseconds: 150));
 
     showDialog(
       context: context,
-      builder: (_) => Directionality(
-        textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-        child: AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(
-            value == null
-                ? LocaleHelper.tr('add_chronic_disease')
-                : LocaleHelper.tr('edit_chronic_diseases'),
-          ),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              hintText: LocaleHelper.tr('enter_chronic_disease'),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
+      builder: (_) {
+        final isRTL = Directionality.of(context) == TextDirection.rtl;
+        return Directionality(
+          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.w(24))),
+            title: Text(LocaleHelper.tr('edit_chronic_disease')),
+            content: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: LocaleHelper.tr('enter_chronic_disease'),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(r.w(18))),
               ),
             ),
-          ),
-          actions: [
-            if (value != null)
-              TextButton(
+            actions: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.w(12))),
+                ),
                 onPressed: () {
-                  onRemove(index!);
+                  final text = controller.text.trim();
+                  if (text.isNotEmpty) onEdit(text);
                   Navigator.pop(context);
                 },
-                child: Text(
-                  LocaleHelper.tr('delete'),
-                  style: const TextStyle(color: Colors.red),
-                ),
+                child: Text(LocaleHelper.tr('save')),
               ),
-            _PressableButton(
-              text: LocaleHelper.tr('save'),
-              onTap: () {
-                if (controller.text.trim().isEmpty) return;
-                value == null
-                    ? onAdd(controller.text.trim())
-                    : onEdit(index!, controller.text.trim());
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-///
-///
-class _AnimatedIconButton extends StatefulWidget {
-  final VoidCallback onTap;
-
-  const _AnimatedIconButton({required this.onTap});
-
-  @override
-  State<_AnimatedIconButton> createState() => _AnimatedIconButtonState();
-}
-
-class _AnimatedIconButtonState extends State<_AnimatedIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        Future.delayed(const Duration(milliseconds: 400), () {
-          if (mounted) setState(() => _pressed = false);
-        });
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 400),
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.orange.withOpacity(_pressed ? 0.3 : 0.15),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: _pressed
-              ? [
-                  BoxShadow(
-                    color: Colors.orange.withOpacity(0.25),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : [],
-        ),
-        child: const Icon(
-          Icons.edit_rounded,
-          size: 18,
-          color: Colors.orange,
-        ),
-      ),
-    );
-  }
-}
-
-///
-///
-class _PressableButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-
-  const _PressableButton({
-    required this.text,
-    required this.onTap,
-  });
-
-  @override
-  State<_PressableButton> createState() => _PressableButtonState();
-}
-
-class _PressableButtonState extends State<_PressableButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) setState(() => _pressed = false);
-        });
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.blue,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: _pressed
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : [],
-        ),
-        child: Text(
-          widget.text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -1,4 +1,5 @@
 
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 
 class SectionContainer extends StatelessWidget {
@@ -17,16 +18,17 @@ class SectionContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 50),
       curve: Curves.easeOut,
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      margin: EdgeInsets.only(bottom: r.h(6)),
+      padding: EdgeInsets.symmetric(horizontal: r.w(12), vertical: r.h(12)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 8),
+        borderRadius: BorderRadius.circular(r.w(12)),
+        boxShadow: [
+          BoxShadow(color: Colors.black12, blurRadius: r.w(8)),
         ],
       ),
       child: Column(
@@ -37,35 +39,37 @@ class SectionContainer extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.black,
+                    fontSize: r.sp(16),
+                    // color: Colors.black,
+                    color: Theme.of(context).primaryColor,
                   ),
                 ),
               ),
               if (buttonText != null)
                 _PressableButton(
                   onTap: onAddPressed,
+                  r: r,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: EdgeInsets.symmetric(horizontal: r.w(14), vertical: r.h(6)),
                     decoration: BoxDecoration(
                       color: Colors.blue.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(r.w(12)),
                     ),
                     child: Text(
                       buttonText!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.blue,
                         fontWeight: FontWeight.w600,
+                        fontSize: r.sp(14),
                       ),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: r.h(12)),
           ...children,
         ],
       ),
@@ -73,12 +77,12 @@ class SectionContainer extends StatelessWidget {
   }
 }
 
-/// Pressable animation wrapper للزر مع ظل إضافي
 class _PressableButton extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final Responsive r;
 
-  const _PressableButton({required this.child, this.onTap});
+  const _PressableButton({required this.child, this.onTap, required this.r});
 
   @override
   State<_PressableButton> createState() => _PressableButtonState();
@@ -103,13 +107,13 @@ class _PressableButtonState extends State<_PressableButton> {
         transform:
             _pressed ? (Matrix4.identity()..scale(0.97)) : Matrix4.identity(),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(widget.r.w(12)),
           boxShadow: _pressed
               ? [
                   BoxShadow(
                     color: Colors.blue.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
+                    blurRadius: widget.r.w(8),
+                    offset: Offset(0, widget.r.h(4)),
                   ),
                 ]
               : [],
@@ -119,10 +123,6 @@ class _PressableButtonState extends State<_PressableButton> {
     );
   }
 }
-
-
-
-
 
 
 

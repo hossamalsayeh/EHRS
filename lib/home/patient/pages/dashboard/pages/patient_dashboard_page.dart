@@ -1,35 +1,46 @@
-import 'package:ehr_app/core/services/patient/medical_records_service.dart';
-import 'package:ehr_app/home/patient/pages/dashboard/widgets/dashboard_header.dart';
-import 'package:ehr_app/home/patient/pages/dashboard/widgets/recent_visits_section.dart';
-import 'package:ehr_app/home/patient/pages/dashboard/widgets/upcoming_appointment_card.dart';
-import 'package:ehr_app/home/patient/pages/dashboard/widgets/vital_signs_grid.dart';
+
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_appointments_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/widgets/dashboard_header.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/widgets/vital_signs_grid.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/widgets/upcoming_appointment_card.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/widgets/recent_visits_section.dart';
+import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
 import '../../appointments/pages/patient_appointments_page.dart';
-import 'package:ehr_app/home/patient/pages/profile/pages/patient_profile_page.dart';
 
 class RecentVisitsNotifier {
   static ValueNotifier<List<Map<String, dynamic>>> visits = ValueNotifier([]);
 }
 
 class RecentVisitsRepository {
-  static Future<void> loadRecentVisits() async {
-    final records = await MedicalRecordsService().getRecords();
+  static Future<void> loadRecentVisits(String patientId) async {
+    final patient = FakePatientsService.getPatientById(patientId);
+    if (patient == null) return;
+
+    final records = FakePatientsService.getAllMedicalRecords()
+        .where((r) => r['patientId'] == patientId)
+        .toList();
 
     final recentVisits =
-        records.where((r) => r.diagnosis != null || r.notes != null).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
+        records
+            .where(
+              (r) =>
+                  (r['diagnosis'] ?? '').isNotEmpty ||
+                  (r['clinicalNotes'] ?? '').isNotEmpty,
+            )
+            .toList()
+          ..sort((a, b) => b['date'].compareTo(a['date']));
 
-    RecentVisitsNotifier.visits.value = recentVisits
-        .take(2)
-        .map(
-          (r) => {
-            'date': "${r.date.day}/${r.date.month}/${r.date.year}",
-            'diagnosis': r.diagnosis ?? '',
-            'notes': r.notes ?? '',
-          },
-        )
-        .toList();
+    RecentVisitsNotifier.visits.value = recentVisits.take(2).map((r) {
+      return {
+        'date': "${r['date'].day}/${r['date'].month}/${r['date'].year}",
+        'diagnosis': r['diagnosis'] ?? '',
+        'notes': r['clinicalNotes'] ?? '',
+      };
+    }).toList();
   }
 }
 
@@ -69,84 +80,114 @@ class _PressableState extends State<_Pressable> {
 }
 
 class PatientDashboardPage extends StatelessWidget {
-  PatientDashboardPage({super.key}) {
-    RecentVisitsRepository.loadRecentVisits();
+  final String patientId;
+
+  PatientDashboardPage({super.key, required this.patientId}) {
+    RecentVisitsRepository.loadRecentVisits(patientId);
   }
+  
 
   @override
   Widget build(BuildContext context) {
+    final responsive = Responsive(context);
+    final patient = FakePatientsService.getPatientById(patientId);
+
+    if (patient == null) {
+      return const Center(child: Text("Patient not found"));
+    }
+
     return Directionality(
       textDirection: LocaleHelper.isRTL()
           ? TextDirection.rtl
           : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: const Color(0xffF7F8FA),
+        appBar: AppBar(
+      title: Text(
+          LocaleHelper.tr('dashboard'),        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: responsive.sp(22), 
+          color: Theme.of(context).appBarTheme.foregroundColor, 
+        ),
+      ),
+      ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(responsive.w(16)),
             children: [
               _Pressable(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const PatientProfilePage(),
-                    ),
-                  );
-                },
-                child: const DashboardHeader(),
+                onTap: () {},
+                child: DashboardHeader(patientId: patientId),
               ),
-
-              const SizedBox(height: 18),
-              const VitalSignsGrid(),
-              const SizedBox(height: 16),
-
+              SizedBox(height: responsive.h(16)),
+              VitalSignsGrid(patientId: patientId),
+              SizedBox(height: responsive.h(12)),
               Text(
                 LocaleHelper.tr('upcoming_appointment'),
-                style: const TextStyle(
-                  fontSize: 16,
+                style: TextStyle(
+                  fontSize: responsive.sp(13),
                   fontWeight: FontWeight.bold,
+                  color: Theme.of(context).primaryColor,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: responsive.h(8)),
               ValueListenableBuilder<List<Map<String, dynamic>>>(
-                valueListenable: PatientAppointmentsPage.appointmentsNotifier,
-                builder: (_, list, __) {
-                  if (list.isEmpty) {
+                valueListenable: PatientAppointmentsNotifier.appointments,
+                builder: (context, list, _) {
+                  final patientAppointments = list
+                      .where((a) => a['PatientId'] == patientId)
+                      .toList();
+
+                  if (patientAppointments.isEmpty) {
                     return _emptyCard(
                       icon: Icons.event_busy,
                       text: LocaleHelper.tr('no_upcoming_appointments'),
+                      responsive: responsive,
                     );
                   }
 
-                  final upcoming = list.first;
+                  patientAppointments.sort((a, b) {
+                    final dateA =
+                        DateTime.tryParse(a['AppointmentDate'] ?? '') ??
+                        DateTime.now();
+                    final dateB =
+                        DateTime.tryParse(b['AppointmentDate'] ?? '') ??
+                        DateTime.now();
+                    return dateA.compareTo(dateB);
+                  });
+
+                  final first = patientAppointments.first;
+
+                  final doctor = FakeDoctorsService.getDoctorById(
+                    first['DoctorId'] ?? '',
+                  );
+                  final doctorName = doctor?['name'] ?? 'Unknown Doctor';
 
                   return UpcomingAppointmentCard(
-                    doctorName: upcoming['doctor'],
-                    date: DateTime.parse(upcoming['date']),
+                    doctorName: doctorName,
+                    date: DateTime.parse(first['AppointmentDate']),
                     onViewAll: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const PatientAppointmentsPage(),
+                          builder: (_) =>
+                              PatientAppointmentsPage(patientId: patientId),
                         ),
                       );
                     },
                   );
                 },
               ),
-
-              const SizedBox(height: 15),
-
+              SizedBox(height: responsive.h(12)),
               Text(
                 LocaleHelper.tr('recent_visits'),
-                style: const TextStyle(
-                  fontSize: 16,
+                style: TextStyle(
+                  fontSize: responsive.sp(13),
                   fontWeight: FontWeight.bold,
+                  color: Theme.of(context).primaryColor
                 ),
               ),
-              const SizedBox(height: 12),
-              const RecentVisitsSection(),
+              SizedBox(height: responsive.h(10)),
+              RecentVisitsSection(patientId: patientId),
             ],
           ),
         ),
@@ -154,20 +195,36 @@ class PatientDashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _emptyCard({required IconData icon, required String text}) {
+  Widget _emptyCard({required IconData icon, required String text, required Responsive responsive}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(responsive.w(16)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(responsive.w(16)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.grey),
-          const SizedBox(width: 10),
-          Text(text, style: const TextStyle(color: Colors.grey)),
+          Icon(icon, color: Colors.grey, size: responsive.w(24)),
+          SizedBox(width: responsive.w(10)),
+          Expanded(
+            child: Text(text, style: TextStyle(color: Colors.grey, fontSize: responsive.sp(14))),
+          ),
         ],
       ),
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+

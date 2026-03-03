@@ -1,3 +1,6 @@
+
+import 'dart:io';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -14,9 +17,14 @@ class RadiologyImageViewerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = Responsive(context); 
+
+    final ImageProvider imageProvider = imagePath.startsWith('assets/')
+        ? AssetImage(imagePath)
+        : FileImage(File(imagePath)) as ImageProvider;
+
     return Directionality(
-      textDirection:
-          LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
@@ -24,23 +32,23 @@ class RadiologyImageViewerPage extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.white),
           title: Text(
             LocaleHelper.tr('radiologyImages'),
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: Colors.white, fontSize: res.sp(18)),
           ),
         ),
         body: Column(
           children: [
             Expanded(
               child: PhotoView(
-                imageProvider: AssetImage(imagePath),
+                imageProvider: imageProvider,
                 minScale: PhotoViewComputedScale.contained,
                 maxScale: PhotoViewComputedScale.covered * 3,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(res.w(12)),
               child: Text(
                 scanDate,
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: Colors.white70, fontSize: res.sp(14)),
               ),
             ),
           ],
@@ -49,6 +57,12 @@ class RadiologyImageViewerPage extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
 
 
 

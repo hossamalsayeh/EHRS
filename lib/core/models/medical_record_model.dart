@@ -1,23 +1,41 @@
-import 'doctor_model.dart';
 import 'radiology_model.dart';
 import 'prescription_model.dart';
-
 class MedicalRecordModel {
   final String id;
+  final String patientId;
+  final String doctorId;
   final DateTime date;
-  final DoctorModel doctor;
+  final String? appointmentId;
+  final String chiefComplaint;
+  final String diagnosis;
+  final String clinicalNotes;
+  final String? treatment;
   final RadiologyModel? radiology;
   final PrescriptionModel? prescription;
-  final String? diagnosis;
-  final String? notes;
 
   MedicalRecordModel({
     required this.id,
+    required this.patientId,
+    required this.doctorId,
     required this.date,
-    required this.doctor,
+    this.appointmentId,
+    required this.chiefComplaint,
+    required this.diagnosis,
+    required this.clinicalNotes,
+    this.treatment,
     this.radiology,
     this.prescription,
-    this.diagnosis,
-    this.notes,
   });
 }
+
+
+
+
+
+
+
+
+
+
+
+

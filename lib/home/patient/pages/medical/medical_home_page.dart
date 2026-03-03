@@ -1,4 +1,6 @@
 
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/core/services/patient/notifiers/medical_records_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'widgets/medical_top_tabs.dart';
@@ -7,7 +9,8 @@ import 'imaging/pages/imaging_page.dart';
 import 'prescriptions/pages/prescriptions_page.dart';
 
 class MedicalHomePage extends StatefulWidget {
-  const MedicalHomePage({super.key});
+  final String patientId;
+  const MedicalHomePage({super.key, required this.patientId});
 
   @override
   State<MedicalHomePage> createState() => _MedicalHomePageState();
@@ -15,15 +18,24 @@ class MedicalHomePage extends StatefulWidget {
 
 class _MedicalHomePageState extends State<MedicalHomePage> {
   int currentIndex = 0;
+  late final List<Widget> pages;
 
-  final List<Widget> pages = [
-    const MedicalHistoryPage(),
-    ImagingPage(),
-    PrescriptionsPage(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    MedicalRecordsRepository.loadRecords(widget.patientId);
+
+    pages = [
+      const MedicalHistoryPage(),
+      ImagingPage(patientId: widget.patientId),
+      PrescriptionsPage(patientId: widget.patientId),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
+
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (_, __, ___) {
@@ -31,19 +43,22 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
           textDirection:
               LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
-            // backgroundColor: Colors.grey[100],
-            backgroundColor: const Color(0xffF7F8FA),
+            // backgroundColor: const Color(0xffF7F8FA),
             appBar: AppBar(
-              backgroundColor: Colors.white,
+              // backgroundColor: Colors.white,
               elevation: 0,
               title: Text(
                 LocaleHelper.tr('medical'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  fontSize: r.sp(22),
+                  // color: Colors.black,
                 ),
               ),
-              iconTheme: const IconThemeData(color: Colors.black),
+              iconTheme: IconThemeData(
+                color: Colors.black,
+                size: r.sp(22),
+              ),
             ),
             body: Column(
               children: [
@@ -68,6 +83,7 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
     );
   }
 }
+
 
 
 

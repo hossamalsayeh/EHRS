@@ -1,10 +1,16 @@
+
+import 'package:ehr_app/core/session/auth_session.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
 import 'reset_password_page.dart';
+import 'package:ehr_app/core/services/auth/fake_reset_password_service.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 
 class VerifyCodePage extends StatefulWidget {
   final String email;
-  const VerifyCodePage({super.key, required this.email});
+  final UserRole role;
+
+  const VerifyCodePage({super.key, required this.email, required this.role});
 
   @override
   State<VerifyCodePage> createState() => _VerifyCodePageState();
@@ -18,7 +24,6 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     super.initState();
     codeController = TextEditingController();
     if (widget.email.isEmpty) {
-      // لو البريد مش موجود، نرجع الصفحة للصفحة السابقة
       Future.microtask(() => Navigator.pop(context));
     }
   }
@@ -31,48 +36,44 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
 
   @override
   Widget build(BuildContext context) {
+    final responsive = Responsive(context);
+
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
       body: GestureDetector(
-        onTap: () {
-          FocusScope.of(
-            context,
-          ).unfocus(); // يطلع الكيبورد من غير ما يمسح الكتابة
-        },
+        onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(25),
+          padding: EdgeInsets.all(responsive.w(25)),
           child: Directionality(
             textDirection: LocaleHelper.currentLanguage == 'ar'
                 ? TextDirection.rtl
                 : TextDirection.ltr,
             child: Column(
               children: [
-                SizedBox(height: 5),
+                SizedBox(height: responsive.h(5)),
                 Container(
                   width: double.infinity,
-                  margin: const EdgeInsets.symmetric(horizontal: 80),
+                  margin: EdgeInsets.symmetric(horizontal: responsive.w(80)),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(25),
-                      topRight: Radius.circular(25),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(responsive.w(25)),
+                      topRight: Radius.circular(responsive.w(25)),
                     ),
                     child: Image.asset(
                       'images/logo.jpeg',
                       fit: BoxFit.cover,
-                      height: 70,
+                      height: responsive.h(70),
                     ),
                   ),
                 ),
-
-                // Icon(Icons.verified, size: 90, color: Colors.blue),
-                SizedBox(height: 50),
-
+                SizedBox(height: responsive.h(50)),
                 Text(
                   LocaleHelper.tr('verifyCode'),
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                      fontSize: responsive.sp(24), fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: responsive.h(20)),
                 TextField(
                   controller: codeController,
                   textAlign: LocaleHelper.currentLanguage == 'ar'
@@ -82,42 +83,62 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                     filled: true,
                     fillColor: Colors.white,
                     hintText: LocaleHelper.tr('verifyCode'),
+                    contentPadding: EdgeInsets.symmetric(
+                        horizontal: responsive.w(14),
+                        vertical: responsive.h(18)),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
+                        borderRadius: BorderRadius.circular(responsive.w(15))),
                   ),
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: responsive.h(20)),
                 SizedBox(
                   width: double.infinity,
-                  height: 45,
+                  height: responsive.h(45),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(responsive.w(25)),
                       ),
                     ),
                     onPressed: () {
-                      if (codeController.text.trim().isEmpty) {
+                      final code = codeController.text.trim();
+                      if (code.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(LocaleHelper.tr('enterCode'))),
+                          SnackBar(
+                              content: Text(LocaleHelper.tr('enterCode'))),
                         );
                         return;
                       }
+
+                      final valid = FakeResetPasswordService.verifyCode(
+                        email: widget.email,
+                        code: code,
+                      );
+
+                      if (!valid) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text(LocaleHelper.tr('invalidCode'))),
+                        );
+                        return;
+                      }
+
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => ResetPasswordPage(
                             email: widget.email,
-                            code: codeController.text.trim(),
+                            code: code,
+                            role: widget.role,
                           ),
                         ),
                       );
                     },
                     child: Text(
                       LocaleHelper.tr('verify'),
-                      style: TextStyle(color: Colors.white, fontSize: 18),
+                      style: TextStyle(
+                          color: Colors.white, fontSize: responsive.sp(18)),
                     ),
                   ),
                 ),
@@ -129,3 +150,23 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

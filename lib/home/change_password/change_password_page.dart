@@ -1,6 +1,11 @@
-import 'package:ehr_app/utils/locale_helper.dart';
+
 import 'package:flutter/material.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/auth/widgets/password_confirm_field.dart';
+import 'package:ehr_app/core/session/auth_session.dart';
+import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
+import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -13,6 +18,25 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   TextEditingController passwordController = TextEditingController();
   TextEditingController confirmController = TextEditingController();
 
+  String? _userId;
+  UserRole? _role;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSession();
+  }
+
+  Future<void> _loadSession() async {
+    final savedUser = await AuthSession.getSavedUser();
+    if (savedUser != null) {
+      setState(() {
+        _userId = savedUser['id'];
+        _role = UserRole.values.firstWhere((r) => r.name == savedUser['role']);
+      });
+    }
+  }
+
   @override
   void dispose() {
     passwordController.dispose();
@@ -22,65 +46,69 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final responsive = Responsive(context);
+
     return Scaffold(
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
       backgroundColor: Colors.grey[50],
       body: GestureDetector(
-        onTap: () {
-          FocusScope.of(context).unfocus();
-        },
+        onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(25),
+          padding: EdgeInsets.all(responsive.w(25)),
           child: Directionality(
             textDirection: LocaleHelper.currentLanguage == 'ar'
                 ? TextDirection.rtl
                 : TextDirection.ltr,
             child: Column(
               children: [
-                SizedBox(height: 5),
+                SizedBox(height: responsive.h(5)),
                 Container(
                   width: double.infinity,
-                  margin: const EdgeInsets.symmetric(horizontal: 80),
+                  margin: EdgeInsets.symmetric(horizontal: responsive.w(80)),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(25),
-                      topRight: Radius.circular(25),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(responsive.w(25)),
+                      topRight: Radius.circular(responsive.w(25)),
                     ),
                     child: Image.asset(
                       'images/logo.jpeg',
                       fit: BoxFit.cover,
-                      height: 70,
+                      height: responsive.h(70),
                     ),
                   ),
                 ),
-
-                // Icon(Icons.lock, size: 90, color: Colors.blue),
-                SizedBox(height: 50),
-
+                SizedBox(height: responsive.h(50)),
                 Text(
                   LocaleHelper.tr('changePassword'),
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: responsive.sp(18),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: responsive.h(20)),
                 PasswordConfirmFields(
                   passwordController: passwordController,
                   confirmController: confirmController,
+                  responsive: responsive,
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: responsive.h(20)),
                 SizedBox(
                   width: double.infinity,
-                  height: 45,
+                  height: responsive.h(50),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(responsive.w(25)),
                       ),
                     ),
-                    onPressed: changePassword,
+                    onPressed: _changePassword,
                     child: Text(
                       LocaleHelper.tr('changePassword'),
-                      style: TextStyle(color: Colors.white, fontSize: 18),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: responsive.sp(14),
+                      ),
                     ),
                   ),
                 ),
@@ -92,7 +120,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     );
   }
 
-  void changePassword() {
+  void _changePassword() {
+    if (_userId == null || _role == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocaleHelper.tr('error'))),
+      );
+      return;
+    }
+
     if (passwordController.text.trim().isEmpty ||
         confirmController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -108,9 +143,25 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       return;
     }
 
+    if (_role == UserRole.patient) {
+      FakePatientsService.updatePatient(
+        _userId!,
+        {'password': passwordController.text.trim()},
+      );
+    } else if (_role == UserRole.doctor) {
+      FakeDoctorsService.updateDoctor(
+        _userId!,
+        {'password': passwordController.text.trim()},
+      );
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr('passwordChanged'))),
+    );
     Navigator.pop(context);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(LocaleHelper.tr('passwordChanged'))));
   }
 }
+
+
+
+

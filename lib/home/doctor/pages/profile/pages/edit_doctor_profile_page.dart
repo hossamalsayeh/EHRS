@@ -1,9 +1,11 @@
-import 'package:ehr_app/core/services/doctor/doctor_session.dart';
+
 import 'package:flutter/material.dart';
+import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
 class EditDoctorProfilePage extends StatefulWidget {
-  const EditDoctorProfilePage({super.key});
+  final String doctorId;
+  const EditDoctorProfilePage({super.key, required this.doctorId});
 
   @override
   State<EditDoctorProfilePage> createState() => _EditDoctorProfilePageState();
@@ -19,92 +21,91 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
   late TextEditingController areaCtrl;
   late TextEditingController aboutCtrl;
 
+  Map<String, dynamic>? doctorData;
+
   @override
   void initState() {
     super.initState();
-    licenseCtrl = TextEditingController(
-      text: DoctorSession.medicalLicenseNotifier.value,
-    );
-    nameCtrl = TextEditingController(text: DoctorSession.nameNotifier.value);
-    specialtyCtrl = TextEditingController(
-      text: DoctorSession.specialtyNotifier.value,
-    );
-    emailCtrl = TextEditingController(text: DoctorSession.emailNotifier.value);
-    phoneCtrl = TextEditingController(text: DoctorSession.phoneNotifier.value);
-    hospitalCtrl = TextEditingController(
-      text: DoctorSession.hospitalNotifier.value,
-    );
-    areaCtrl = TextEditingController(text: DoctorSession.areaNotifier.value);
-    aboutCtrl = TextEditingController(text: DoctorSession.aboutNotifier.value);
+    doctorData = FakeDoctorsService.getDoctorById(widget.doctorId);
+    if (doctorData != null) {
+      licenseCtrl = TextEditingController(text: doctorData!['medicalLicense']);
+      nameCtrl = TextEditingController(text: doctorData!['name']);
+      specialtyCtrl = TextEditingController(text: doctorData!['specialty']);
+      emailCtrl = TextEditingController(text: doctorData!['email']);
+      phoneCtrl = TextEditingController(text: doctorData!['phone']);
+      hospitalCtrl = TextEditingController(text: doctorData!['hospital']);
+      areaCtrl = TextEditingController(text: doctorData!['area']);
+      aboutCtrl = TextEditingController(text: doctorData!['about']);
+    }
   }
 
   void _save() {
-    DoctorSession.nameNotifier.value = nameCtrl.text;
-    DoctorSession.specialtyNotifier.value = specialtyCtrl.text;
-    DoctorSession.emailNotifier.value = emailCtrl.text;
-    DoctorSession.phoneNotifier.value = phoneCtrl.text;
-    DoctorSession.hospitalNotifier.value = hospitalCtrl.text;
-    DoctorSession.areaNotifier.value = areaCtrl.text;
-    DoctorSession.aboutNotifier.value = aboutCtrl.text;
-
+    if (doctorData != null) {
+      FakeDoctorsService.updateDoctor(widget.doctorId, {
+        "name": nameCtrl.text,
+        "specialty": specialtyCtrl.text,
+        "email": emailCtrl.text,
+        "phone": phoneCtrl.text,
+        "hospital": hospitalCtrl.text,
+        "area": areaCtrl.text,
+        "about": aboutCtrl.text,
+      });
+    }
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (doctorData == null) {
+      return Scaffold(
+          body: Center(child: Text(LocaleHelper.tr('doctorNotFound'))));
+    }
+
+    final scale = MediaQuery.of(context).size.width / 375; // base width
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
-
       appBar: AppBar(
-        backgroundColor: Colors.white,
+         centerTitle: true,
+        // backgroundColor: Colors.white,
         elevation: 0,
         title: Text(
           LocaleHelper.tr('edit_profile'),
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+              fontSize: 20 * scale),
         ),
       ),
-
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16 * scale),
         child: Column(
           children: [
-            _field(
-              LocaleHelper.tr('medical_license'),
-              licenseCtrl,
-              readOnly: true,
-              filledColor: Colors.grey.shade200,
-            ),
-
-            const SizedBox(height: 12),
-
-            _field(LocaleHelper.tr('name'), nameCtrl),
-            _field(LocaleHelper.tr('specialty'), specialtyCtrl),
-            _field(LocaleHelper.tr('email'), emailCtrl),
-            _field(LocaleHelper.tr('phone'), phoneCtrl),
-            _field(LocaleHelper.tr('affiliatedhospital'), hospitalCtrl),
-            _field(LocaleHelper.tr('area'), areaCtrl),
-            _field(LocaleHelper.tr('about'), aboutCtrl, maxLines: 4),
-
-            const SizedBox(height: 20),
-
+            _field(LocaleHelper.tr('medical_license'), licenseCtrl,
+                readOnly: true,
+                filledColor: Colors.grey.shade200,
+                scale: scale),
+            _field(LocaleHelper.tr('name'), nameCtrl, scale: scale),
+            _field(LocaleHelper.tr('specialty'), specialtyCtrl, scale: scale),
+            _field(LocaleHelper.tr('email'), emailCtrl, scale: scale),
+            _field(LocaleHelper.tr('phone'), phoneCtrl, scale: scale),
+            _field(LocaleHelper.tr('affiliatedhospital'), hospitalCtrl,
+                scale: scale),
+            _field(LocaleHelper.tr('area'), areaCtrl, scale: scale),
+            _field(LocaleHelper.tr('about'), aboutCtrl, maxLines: 4, scale: scale),
+            SizedBox(height: 20 * scale),
             GestureDetector(
               onTap: _save,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: 12 * scale),
                 decoration: BoxDecoration(
-                  color: Colors.blue,
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                    color: Colors.blue,
+                    borderRadius: BorderRadius.circular(14 * scale)),
                 child: Center(
-                  child: Text(
-                    LocaleHelper.tr('save'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: Text(LocaleHelper.tr('save'),
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16 * scale,
+                          fontWeight: FontWeight.bold)),
                 ),
               ),
             ),
@@ -114,15 +115,13 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
     );
   }
 
-  Widget _field(
-    String label,
-    TextEditingController ctrl, {
-    int maxLines = 1,
-    bool readOnly = false,
-    Color? filledColor,
-  }) {
+  Widget _field(String label, TextEditingController ctrl,
+      {int maxLines = 1,
+      bool readOnly = false,
+      Color? filledColor,
+      required double scale}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12 * scale),
       child: TextField(
         controller: ctrl,
         maxLines: maxLines,
@@ -131,9 +130,16 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
           labelText: label,
           filled: true,
           fillColor: filledColor ?? Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          border:
+              OutlineInputBorder(borderRadius: BorderRadius.circular(14 * scale)),
         ),
+        style: TextStyle(fontSize: 13 * scale),
       ),
     );
   }
 }
+
+
+
+
+

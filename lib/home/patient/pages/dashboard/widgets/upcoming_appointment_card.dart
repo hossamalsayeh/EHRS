@@ -1,3 +1,5 @@
+
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +8,7 @@ class _PressableButton extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
 
-  const _PressableButton({required this.child, required this.onTap});
+  const _PressableButton({required this.child, required this.onTap, super.key});
 
   @override
   State<_PressableButton> createState() => _PressableButtonState();
@@ -55,38 +57,36 @@ class UpcomingAppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context); 
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(r.w(12)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(r.w(16)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+            blurRadius: r.w(8),
+            offset: Offset(0, r.h(3)),
           ),
         ],
       ),
       child: Row(
         children: [
-          /// Icon
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: EdgeInsets.all(r.w(8)),
             decoration: BoxDecoration(
               color: Colors.blue.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(r.w(10)),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.calendar_month,
               color: Colors.blue,
-              size: 20,
+              size: r.w(20),
             ),
           ),
-
-          const SizedBox(width: 10),
-
-          /// Doctor + Date
+          SizedBox(width: r.w(10)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,34 +95,39 @@ class UpcomingAppointmentCard extends StatelessWidget {
                   doctorName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: r.sp(12),
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: r.h(4)),
                 Text(
                   _formatDate(),
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: r.sp(10),
+                    color: Colors.grey,
+                  ),
                 ),
               ],
             ),
           ),
-
           _PressableButton(
             onTap: onViewAll,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: r.w(10),
+                vertical: r.h(4),
+              ),
               decoration: BoxDecoration(
                 color: Colors.blue.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(r.w(10)),
               ),
               child: Text(
                 LocaleHelper.tr('view_all_appointments'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.blue,
                   fontWeight: FontWeight.w600,
-                  fontSize: 11,
+                  fontSize: r.sp(10),
                 ),
               ),
             ),
@@ -132,3 +137,13 @@ class UpcomingAppointmentCard extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
+
+
+

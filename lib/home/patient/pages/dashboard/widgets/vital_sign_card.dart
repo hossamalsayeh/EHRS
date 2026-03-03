@@ -1,19 +1,21 @@
 
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/models/vital_sign_model.dart';
 import 'package:flutter/material.dart';
 
 class VitalSignCard extends StatelessWidget {
   final VitalSignModel vital;
+  final Responsive responsive;
 
-  const VitalSignCard({super.key, required this.vital});
+  const VitalSignCard({super.key, required this.vital, required this.responsive});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(right: 12 ,left: 12,top: 12,bottom: 12),
+      padding: EdgeInsets.all(responsive.w(12)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(responsive.w(14)),
         boxShadow: const [
           BoxShadow(
             color: Colors.black12,
@@ -30,15 +32,15 @@ class VitalSignCard extends StatelessWidget {
             children: [
               Icon(
                 vital.icon,
-                size: 18,
+                size: responsive.sp(18),
                 color: vital.color,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: responsive.w(6)),
               Expanded(
                 child: Text(
                   vital.title,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: responsive.sp(14),
                     color: Colors.black,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -49,8 +51,8 @@ class VitalSignCard extends StatelessWidget {
           RichText(
             text: TextSpan(
               text: vital.value,
-              style: const TextStyle(
-                fontSize: 16,
+              style: TextStyle(
+                fontSize: responsive.sp(16),
                 fontWeight: FontWeight.bold,
                 color: Colors.black,
               ),
@@ -58,8 +60,8 @@ class VitalSignCard extends StatelessWidget {
                 if (vital.unit.isNotEmpty)
                   TextSpan(
                     text: " ${vital.unit}",
-                    style: const TextStyle(
-                      fontSize: 11,
+                    style: TextStyle(
+                      fontSize: responsive.sp(11),
                       color: Colors.blue,
                     ),
                   ),
@@ -71,9 +73,6 @@ class VitalSignCard extends StatelessWidget {
     );
   }
 }
-
-
-
 
 
 

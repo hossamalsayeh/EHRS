@@ -1,191 +1,160 @@
+
 import 'dart:io';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
-import 'package:ehr_app/core/services/doctor/doctor_session.dart';
+import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
 import 'edit_doctor_profile_page.dart';
 
 class DoctorProfilePage extends StatefulWidget {
-  const DoctorProfilePage({super.key});
+  final String doctorId;
+  const DoctorProfilePage({super.key, required this.doctorId});
 
   @override
   State<DoctorProfilePage> createState() => _DoctorProfilePageState();
 }
 
 class _DoctorProfilePageState extends State<DoctorProfilePage> {
+  Map<String, dynamic>? doctorData;
+  final profileImageNotifier = ValueNotifier<String?>(null);
+  late Responsive resp;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDoctorData();
+  }
+
+  void _loadDoctorData() {
+    doctorData = FakeDoctorsService.getDoctorById(widget.doctorId);
+    profileImageNotifier.value = doctorData?['image'];
+  }
+
   Future<void> _pickImage() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (image != null) {
-      DoctorSession.profileImagePathNotifier.value = image.path;
+      profileImageNotifier.value = image.path;
+      FakeDoctorsService.updateDoctor(widget.doctorId, {"image": image.path});
+      _loadDoctorData();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    resp = Responsive(context); // ← هنا
+
+    if (doctorData == null) {
+      return Scaffold(
+        body: Center(child: Text(LocaleHelper.tr('doctorNotFound'))),
+      );
+    }
+
+    final name = doctorData!['name'] ?? ' ';
+    final specialty = doctorData!['specialty'] ?? ' ';
+    final area = doctorData!['area'] ?? ' ';
+    final medicalLicense = doctorData!['medicalLicense'] ?? ' ';
+    final phone = doctorData!['phone'] ?? ' ';
+    final email = doctorData!['email'] ?? ' ';
+    final hospital = doctorData!['hospital'] ?? ' ';
+    final about = doctorData!['about'] ?? ' ';
+
     return Directionality(
-      textDirection: LocaleHelper.isRTL()
-          ? TextDirection.rtl
-          : TextDirection.ltr,
+      textDirection: LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.grey[200],
-
         appBar: AppBar(
           elevation: 0,
           backgroundColor: const Color.fromARGB(155, 216, 216, 216),
           title: const SizedBox(),
           actions: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.symmetric(horizontal: resp.w(8)),
               child: _PressableIcon(
                 onTap: () async {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const EditDoctorProfilePage(),
+                      builder: (_) => EditDoctorProfilePage(doctorId: widget.doctorId),
                     ),
                   );
-                  setState(() {});
+                  setState(() => _loadDoctorData());
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 10,
-                    horizontal: 20,
-                  ),
+                  padding: EdgeInsets.symmetric(
+                      vertical: resp.h(10), horizontal: resp.w(20)),
                   decoration: BoxDecoration(
                     color: const Color(0xEEF5FF),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(resp.w(10)),
                   ),
-                  child: const Icon(Icons.edit, color: Colors.blue, size: 20),
+                  child: Icon(Icons.edit, color: Colors.blue, size: resp.sp(20)),
                 ),
               ),
             ),
           ],
         ),
-
         body: SingleChildScrollView(
           child: Stack(
             children: [
               Container(
-                height: 140,
+                height: resp.sp(140),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
                       Color.fromARGB(155, 216, 216, 216),
-                      Color.fromARGB(255, 232, 235, 241),
+                      Color.fromARGB(255, 232, 235, 241)
                     ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
                 ),
               ),
-
               Container(
-                margin: const EdgeInsets.only(top: 100),
-                padding: const EdgeInsets.only(top: 50, bottom: 23),
+                margin: EdgeInsets.only(top: resp.sp(100)),
+                padding: EdgeInsets.only(top: resp.sp(50), bottom: resp.sp(100)),
                 decoration: const BoxDecoration(
                   color: Color(0xffFAFAFA),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
                 ),
                 child: Column(
                   children: [
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.nameNotifier,
-                      builder: (_, value, __) => Text(
-                        value,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    SizedBox(height: resp.h(16)),
+                    Text(
+                      name,
+                      style: TextStyle(fontSize: resp.sp(14), fontWeight: FontWeight.bold),
+                    ),
+                    SizedBox(height: resp.h(6)),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: resp.w(14), vertical: resp.h(6)),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(resp.w(20)),
+                      ),
+                      child: Text(
+                        specialty,
+                        style: TextStyle(color: Colors.blue, fontSize: resp.sp(12)),
                       ),
                     ),
-
-                    const SizedBox(height: 6),
-
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.specialtyNotifier,
-                      builder: (_, value, __) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          value,
-                          style: const TextStyle(color: Colors.blue),
-                        ),
-                      ),
+                    SizedBox(height: resp.h(8)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.location_on, size: resp.sp(16), color: Colors.grey),
+                        SizedBox(width: resp.w(4)),
+                        Text(area, style: TextStyle(color: Colors.grey, fontSize: resp.sp(14))),
+                      ],
                     ),
-
-                    const SizedBox(height: 8),
-
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.areaNotifier,
-                      builder: (_, value, __) => Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.location_on,
-                            size: 16,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            value,
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    _infoCard(
-                      icon: Icons.badge,
-                      title: LocaleHelper.tr('medical_license'),
-                      value: DoctorSession.medicalLicenseNotifier.value,
-                    ),
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.phoneNotifier,
-                      builder: (_, value, __) => _infoCard(
-                        icon: Icons.phone,
-                        title: LocaleHelper.tr('phone'),
-                        value: value,
-                      ),
-                    ),
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.emailNotifier,
-                      builder: (_, value, __) => _infoCard(
-                        icon: Icons.email,
-                        title: LocaleHelper.tr('email'),
-                        value: value,
-                      ),
-                    ),
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.hospitalNotifier,
-                      builder: (_, value, __) => _infoCard(
-                        icon: Icons.apartment,
-                        title: LocaleHelper.tr('affiliatedhospital'),
-                        value: value,
-                      ),
-                    ),
-                    ValueListenableBuilder<String>(
-                      valueListenable: DoctorSession.aboutNotifier,
-                      builder: (_, value, __) => _infoCard(
-                        icon: Icons.info,
-                        title: LocaleHelper.tr('about'),
-                        value: value,
-                        multiline: true,
-                      ),
-                    ),
+                    SizedBox(height: resp.h(24)),
+                    _infoCard(Icons.badge, LocaleHelper.tr('medical_license'), medicalLicense),
+                    _infoCard(Icons.phone, LocaleHelper.tr('phone'), phone),
+                    _infoCard(Icons.email, LocaleHelper.tr('email'), email),
+                    _infoCard(Icons.apartment, LocaleHelper.tr('affiliatedhospital'), hospital),
+                    _infoCard(Icons.info, LocaleHelper.tr('about'), about, multiline: true),
                   ],
                 ),
               ),
-
               Positioned(
-                top: 25,
+                top: resp.h(25),
                 left: 0,
                 right: 0,
                 child: Center(
@@ -193,32 +162,28 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                     alignment: Alignment.bottomRight,
                     children: [
                       ValueListenableBuilder<String?>(
-                        valueListenable: DoctorSession.profileImagePathNotifier,
+                        valueListenable: profileImageNotifier,
                         builder: (_, path, __) {
                           return CircleAvatar(
-                            radius: 60,
+                            radius: resp.w(60),
                             backgroundColor: const Color(0xffFAFAFA),
                             child: CircleAvatar(
-                              radius: 56,
+                              radius: resp.w(56),
                               backgroundImage: path != null
-                                  ? FileImage(File(path))
-                                  : const AssetImage("images/patient.avif")
-                                        as ImageProvider,
+                                  ? (path.startsWith("http")
+                                      ? NetworkImage(path)
+                                      : FileImage(File(path))) as ImageProvider
+                                  : const AssetImage("images/patient.avif"),
                             ),
                           );
                         },
                       ),
-
                       _PressableIcon(
                         onTap: _pickImage,
-                        child: const CircleAvatar(
-                          radius: 16,
-                          backgroundColor: Color(0xffFAFAFA),
-                          child: Icon(
-                            Icons.camera_alt,
-                            size: 16,
-                            color: Colors.blue,
-                          ),
+                        child: CircleAvatar(
+                          radius: resp.w(16),
+                          backgroundColor: const Color(0xffFAFAFA),
+                          child: Icon(Icons.camera_alt, size: resp.sp(16), color: Colors.blue),
                         ),
                       ),
                     ],
@@ -232,39 +197,28 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
     );
   }
 
-  Widget _infoCard({
-    required IconData icon,
-    required String title,
-    required String value,
-    bool multiline = false,
-  }) {
+  Widget _infoCard(IconData icon, String title, String value, {bool multiline = false}) {
+    final r = resp;
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      margin: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(6)),
+      padding: EdgeInsets.all(r.w(16)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(r.w(14))),
       child: Row(
-        crossAxisAlignment: multiline
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
+        crossAxisAlignment: multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           CircleAvatar(
             backgroundColor: Colors.blue.withOpacity(0.1),
-            child: Icon(icon, color: Colors.blue),
+            radius: r.w(20),
+            child: Icon(icon, color: Colors.blue, size: r.sp(20)),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: r.w(12)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(value, style: const TextStyle(color: Colors.grey)),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: r.sp(14))),
+                SizedBox(height: r.h(4)),
+                Text(value, style: TextStyle(color: Colors.grey, fontSize: r.sp(12))),
               ],
             ),
           ),
@@ -277,7 +231,6 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
 class _PressableIcon extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
-
   const _PressableIcon({required this.child, required this.onTap});
 
   @override
@@ -289,19 +242,29 @@ class _PressableIconState extends State<_PressableIcon> {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) async {
-        await Future.delayed(const Duration(milliseconds: 120));
+        await Future.delayed(Duration(milliseconds: (120 * r.scaleWidth).toInt()));
         if (mounted) setState(() => _pressed = false);
         widget.onTap();
       },
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.9 : 1,
-        duration: const Duration(milliseconds: 120),
+        duration: Duration(milliseconds: (120 * r.scaleWidth).toInt()),
         child: widget.child,
       ),
     );
   }
 }
+
+
+
+
+
+
+
+
+

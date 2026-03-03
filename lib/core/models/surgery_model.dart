@@ -1,11 +1,14 @@
+
 class SurgeryModel {
   final String name;
-  final DateTime date;
   final String notes;
+  final DateTime date;
 
   SurgeryModel({
     required this.name,
-    required this.date,
     required this.notes,
+    required this.date,
   });
 }
+
+

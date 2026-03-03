@@ -1,4 +1,5 @@
 
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
@@ -14,6 +15,8 @@ class DoctorBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resp = Responsive(context);
+
     return ValueListenableBuilder<String>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, lang, _) {
@@ -24,31 +27,37 @@ class DoctorBottomNav extends StatelessWidget {
             currentIndex: currentIndex,
             onTap: onTap,
             type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            selectedItemColor: Colors.blue[500],
-            unselectedItemColor: Colors.black38,
-            selectedFontSize: 12,
-            unselectedFontSize: 12,
+            // backgroundColor: Colors.white,
+            // selectedItemColor: Colors.blue[500],
+            // unselectedItemColor: Colors.black38,
+            backgroundColor: Color(0xFF1F4E8C),
+            selectedItemColor: Colors.white,
+            unselectedItemColor: Colors.grey,
+
+            // 👇 font sizes بالـ Responsive
+            selectedFontSize: resp.sp(12),
+            unselectedFontSize: resp.sp(12),
+
             showUnselectedLabels: true,
             items: [
               BottomNavigationBarItem(
-                icon: const Icon(Icons.home_outlined),
-                activeIcon: const Icon(Icons.home),
+                icon: Icon(Icons.home_outlined, size: resp.sp(22)),
+                activeIcon: Icon(Icons.home, size: resp.sp(22)),
                 label: LocaleHelper.tr('dashboard'),
               ),
               BottomNavigationBarItem(
-                icon: const Icon(Icons.calendar_today_outlined),
-                activeIcon: const Icon(Icons.calendar_today),
+                icon: Icon(Icons.calendar_today_outlined, size: resp.sp(22)),
+                activeIcon: Icon(Icons.calendar_today, size: resp.sp(22)),
                 label: LocaleHelper.tr('appointments'),
               ),
               BottomNavigationBarItem(
-                icon: const Icon(Icons.medical_services_outlined),
-                activeIcon: const Icon(Icons.medical_services),
+                icon: Icon(Icons.medical_services_outlined, size: resp.sp(22)),
+                activeIcon: Icon(Icons.medical_services, size: resp.sp(22)),
                 label: LocaleHelper.tr('medical_records'),
               ),
               BottomNavigationBarItem(
-                icon: const Icon(Icons.more_horiz),
-                activeIcon: const Icon(Icons.more_horiz),
+                icon: Icon(Icons.more_horiz, size: resp.sp(22)),
+                activeIcon: Icon(Icons.more_horiz, size: resp.sp(22)),
                 label: LocaleHelper.tr('more'),
               ),
             ],
@@ -58,6 +67,7 @@ class DoctorBottomNav extends StatelessWidget {
     );
   }
 }
+
 
 
 

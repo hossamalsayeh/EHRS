@@ -1,32 +1,51 @@
-import 'package:ehr_app/core/services/patient/medical_records_service.dart';
+
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
-import '../widgets/prescription_card.dart';
-
-
+import 'active_prescriptions_page.dart';
+import 'past_prescriptions_page.dart';
 
 class PrescriptionsPage extends StatelessWidget {
+  final String patientId;
+  const PrescriptionsPage({super.key, required this.patientId});
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: MedicalRecordsService().getRecords(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+    final r = Responsive(context);
 
-        final records = snapshot.data!
-            .where((r) => r.prescription != null)
-            .toList();
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: records.length,
-          itemBuilder: (_, i) {
-            return PrescriptionCard(record: records[i]);
-          },
-        );
-      },
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          TabBar(
+            labelStyle: TextStyle(
+              fontSize: r.sp(14),
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: TextStyle(
+              fontSize: r.sp(13),
+            ),
+            tabs: [
+              Tab(text: LocaleHelper.tr("active")),
+              Tab(text: LocaleHelper.tr("past")),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                ActivePrescriptionsPage(patientId: patientId),
+                PastPrescriptionsPage(patientId: patientId),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
+
+
+
 
 
 

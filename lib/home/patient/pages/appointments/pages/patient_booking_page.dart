@@ -1,30 +1,35 @@
+
+
+
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
+import 'package:ehr_app/core/services/patient/patient_appointments_service.dart';
+import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_appointments_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
-import 'package:ehr_app/core/services/patient/patient_doctors_service.dart';
-import 'package:intl/intl.dart';
 import 'dart:ui' as ui;
+import 'package:intl/intl.dart';
+import 'dart:io';
 
 class PatientBookingPage extends StatefulWidget {
-  const PatientBookingPage({super.key});
+  final String patientId;
+
+  const PatientBookingPage({super.key, required this.patientId});
 
   @override
   State<PatientBookingPage> createState() => _PatientBookingPageState();
 }
 
 class _PatientBookingPageState extends State<PatientBookingPage> {
-  final PatientDoctorsService _service = PatientDoctorsService();
-
   List<String> areas = [];
   List<String> specialties = [];
-  List<Map<String, String>> doctors = [];
-  List<Map<String, String>> filteredDoctors = [];
+  List<Map<String, dynamic>> doctors = [];
+  List<Map<String, dynamic>> filteredDoctors = [];
 
   String? selectedArea;
   String? selectedSpecialty;
-  Map<String, String>? selectedDoctor;
-
+  Map<String, dynamic>? selectedDoctor;
   DateTime? selectedDate;
-  String status = 'waiting';
   String? selectedReason;
 
   final reasons = [
@@ -37,12 +42,14 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
   @override
   void initState() {
     super.initState();
-    areas = _service.areas;
-    specialties = _service.specialties;
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat.yMMMMd(LocaleHelper.currentLanguage).format(date);
+    areas = FakeDoctorsService.getAllDoctors()
+        .map((d) => (d['area'] ?? ' ').toString())
+        .toSet()
+        .toList();
+    specialties = FakeDoctorsService.getAllDoctors()
+        .map((d) => (d['specialty'] ?? '').toString())
+        .toSet()
+        .toList();
   }
 
   bool get _isValid =>
@@ -52,8 +59,14 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
       selectedDate != null &&
       selectedReason != null;
 
+  String _formatDate(DateTime date) {
+    return DateFormat.yMMMMd(LocaleHelper.currentLanguage).format(date);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
+
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (_, __, ___) {
@@ -62,154 +75,137 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
               ? ui.TextDirection.rtl
               : ui.TextDirection.ltr,
           child: Scaffold(
-            backgroundColor: Colors.grey[100],
             appBar: AppBar(
+              centerTitle: true,
               title: Text(
                 LocaleHelper.tr('book_new_appointment'),
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: r.sp(20)),
               ),
-              centerTitle: true,
             ),
             body: ListView(
-              padding: const EdgeInsets.only(
-                top: 16,
-                right: 16,
-                left: 16,
-                bottom: 60,
-              ),
+              padding: EdgeInsets.all(r.w(16)),
               children: [
-                _PressableCard(
+                _buildSelector(
+                  r: r,
+                  titleKey: 'select_area',
+                  value: selectedArea,
+                  icon: Icons.location_on,
                   onTap: () => _openSearchSheet(
                     title: 'select_area',
                     items: areas,
+                    r: r,
                     onSelect: (v) {
                       setState(() {
                         selectedArea = v;
                         selectedSpecialty = null;
                         selectedDoctor = null;
+                        filteredDoctors = [];
                       });
                     },
                   ),
-                  child: _selector(
-                    icon: Icons.location_on,
-                    titleKey: 'select_area',
-                    value: selectedArea == null
-                        ? null
-                        : LocaleHelper.tr(selectedArea!),
-                  ),
                 ),
-
-                _PressableCard(
+                _buildSelector(
+                  r: r,
+                  titleKey: 'select_specialty',
+                  value: selectedSpecialty,
+                  icon: Icons.medical_services,
                   onTap: selectedArea == null
                       ? null
                       : () => _openSearchSheet(
                           title: 'select_specialty',
                           items: specialties,
-                          onSelect: (v) async {
+                          r: r,
+                          onSelect: (v) {
                             selectedSpecialty = v;
-                            doctors = await _service.getDoctorsBySpecialty(v);
-                            filteredDoctors = doctors;
+                            doctors = FakeDoctorsService.getAllDoctors()
+                                .where((d) => (d['specialty'] ?? '') == v)
+                                .toList();
+                            filteredDoctors = doctors
+                                .where((d) => (d['area'] ?? '') == selectedArea)
+                                .toList();
                             setState(() => selectedDoctor = null);
                           },
                         ),
-                  child: _selector(
-                    icon: Icons.medical_services,
-                    titleKey: 'select_specialty',
-                    value: selectedSpecialty == null
-                        ? null
-                        : LocaleHelper.tr(selectedSpecialty!),
-                  ),
                 ),
-
-                _PressableCard(
-                  onTap: selectedSpecialty == null ? null : _openDoctorSheet,
-                  child: _selector(
-                    icon: Icons.person,
-                    titleKey: 'select_doctor',
-                    value: selectedDoctor?['name'],
-                  ),
+                _buildSelector(
+                  r: r,
+                  titleKey: 'select_doctor',
+                  value: selectedDoctor?['name'],
+                  icon: Icons.person,
+                  onTap: selectedSpecialty == null || filteredDoctors.isEmpty
+                      ? null
+                      : _openDoctorSheet,
                 ),
-
-                _PressableCard(
+                _buildSelector(
+                  r: r,
+                  titleKey: 'select_date',
+                  value: selectedDate == null
+                      ? null
+                      : _formatDate(selectedDate!),
+                  icon: Icons.calendar_today,
                   onTap: _pickDate,
-                  child: _selector(
-                    icon: Icons.calendar_today,
-                    titleKey: 'select_date',
-                    value: selectedDate == null
-                        ? null
-                        : _formatDate(selectedDate!),
+                ),
+                SizedBox(height: r.h(12)),
+                Text(
+                  LocaleHelper.tr('reason_for_visit'),
+                  style: TextStyle(
+                    fontSize: r.sp(16),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).primaryColor,
                   ),
                 ),
-
-                _PressableCard(
-                  onTap: null,
-                  child: _selector(
-                    icon: Icons.timelapse,
-                    titleKey: 'status',
-                    value: LocaleHelper.tr('waiting'),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      LocaleHelper.tr('reason_for_visit'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                SizedBox(height: r.h(12)),
+                ...reasons.map((rKey) {
+                  final selected = selectedReason == rKey;
+                  return _PressableCard(
+                    onTap: () => setState(() => selectedReason = rKey),
+                    child: Container(
+                      margin: EdgeInsets.only(bottom: r.h(6)),
+                      padding: EdgeInsets.all(r.w(14)),
+                      decoration: BoxDecoration(
+                        color: selected ? Colors.blue : Colors.white,
+                        borderRadius: BorderRadius.circular(r.w(14)),
+                        border: Border.all(color: Colors.blue),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle,
+                            color: selected ? Colors.white : Colors.grey,
+                            size: r.sp(20),
+                          ),
+                          SizedBox(width: r.w(12)),
+                          Expanded(
+                            child: Text(
+                              LocaleHelper.tr(rKey),
+                              style: TextStyle(
+                                color: selected ? Colors.white : Colors.blue,
+                                fontWeight: FontWeight.w600,
+                                fontSize: r.sp(12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    ...reasons.map((r) {
-                      final selected = selectedReason == r;
-                      return _PressableCard(
-                        onTap: () => setState(() => selectedReason = r),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: selected ? Colors.blue : Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.blue),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.check_circle,
-                                color: selected ? Colors.white : Colors.grey,
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                LocaleHelper.tr(r),
-                                style: TextStyle(
-                                  color: selected ? Colors.white : Colors.blue,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ],
-                ),
-
-                const SizedBox(height: 30),
-
+                  );
+                }).toList(),
+                SizedBox(height: r.h(24)),
                 _PressableCard(
                   onTap: _isValid ? _confirmBooking : null,
                   child: Container(
+                    padding: EdgeInsets.symmetric(vertical: r.h(14)),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _isValid ? Colors.blue : Colors.grey[400],
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(r.w(14)),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    alignment: Alignment.center,
                     child: Text(
                       LocaleHelper.tr('confirm_booking'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
+                        fontSize: r.sp(14),
                       ),
                     ),
                   ),
@@ -222,31 +218,38 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
     );
   }
 
-  Widget _selector({
-    required IconData icon,
+  Widget _buildSelector({
+    required Responsive r,
     required String titleKey,
     required String? value,
+    required IconData icon,
+    required VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.blue),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value ?? LocaleHelper.tr(titleKey),
-              style: TextStyle(
-                color: value == null ? Colors.grey : Colors.black,
+    return _PressableCard(
+      onTap: onTap,
+      child: Container(
+        margin: EdgeInsets.only(bottom: r.h(10)),
+        padding: EdgeInsets.all(r.w(16)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(r.w(14)),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.blue, size: r.sp(16)),
+            SizedBox(width: r.w(12)),
+            Expanded(
+              child: Text(
+                value ?? LocaleHelper.tr(titleKey),
+                style: TextStyle(
+                  color: value == null ? Colors.grey : Colors.black,
+                  fontSize: r.sp(12),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -254,113 +257,65 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
   void _openSearchSheet({
     required String title,
     required List<String> items,
+    required Responsive r,
     required Function(String) onSelect,
   }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(r.w(20))),
       ),
       builder: (_) {
         List<String> filtered = List.from(items);
         return StatefulBuilder(
           builder: (_, setModal) {
             return Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(r.w(12)),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     LocaleHelper.tr(title),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: r.sp(16),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: r.h(16)),
                   TextField(
                     decoration: InputDecoration(
                       hintText: LocaleHelper.tr('search'),
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: Icon(Icons.search, size: r.sp(20)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(r.w(12)),
+                      ),
                     ),
-                    onChanged: (v) {
+                    onChanged: (value) {
                       setModal(() {
                         filtered = items
                             .where(
-                              (e) => LocaleHelper.tr(
-                                e,
-                              ).toLowerCase().contains(v.toLowerCase()),
+                              (e) =>
+                                  e.toLowerCase().contains(value.toLowerCase()),
                             )
                             .toList();
                       });
                     },
                   ),
-                  Expanded(
-                    child: ListView(
-                      children: filtered
-                          .map(
-                            (e) => ListTile(
-                              title: Text(LocaleHelper.tr(e)),
-                              onTap: () {
-                                onSelect(e);
-                                Navigator.pop(context);
-                              },
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _openDoctorSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) {
-        return StatefulBuilder(
-          builder: (_, setModal) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: LocaleHelper.tr('search_doctor'),
-                      prefixIcon: const Icon(Icons.search),
-                    ),
-                    onChanged: (v) {
-                      setModal(() {
-                        filteredDoctors = doctors
-                            .where(
-                              (d) => d['name']!.toLowerCase().contains(
-                                v.toLowerCase(),
-                              ),
-                            )
-                            .toList();
-                      });
-                    },
-                  ),
+                  SizedBox(height: r.h(10)),
                   Expanded(
                     child: ListView.builder(
-                      itemCount: filteredDoctors.length,
-                      itemBuilder: (_, i) {
-                        final d = filteredDoctors[i];
+                      itemCount: filtered.length,
+                      itemBuilder: (_, index) {
+                        final item = filtered[index];
                         return ListTile(
-                          title: Text(d['name']!),
-                          subtitle: Text(LocaleHelper.tr(d['specialty']!)),
+                          title: Text(
+                            item,
+                            style: TextStyle(fontSize: r.sp(12)),
+                          ),
                           onTap: () {
-                            setState(() => selectedDoctor = d);
                             Navigator.pop(context);
+                            onSelect(item);
                           },
                         );
                       },
@@ -375,27 +330,91 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
     );
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+  void _openDoctorSheet() {
+    final r = Responsive(context);
+
+    showModalBottomSheet(
       context: context,
-      locale: Locale(LocaleHelper.currentLanguage),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDate: selectedDate ?? DateTime.now(),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(r.w(20))),
+      ),
+      builder: (_) {
+        return ListView(
+          padding: EdgeInsets.all(r.w(16)),
+          children: filteredDoctors.map((doctor) {
+            final name = doctor['name'] ?? 'Unknown Doctor';
+            final hospital = doctor['hospital'] ?? '';
+            final image = doctor['image'] ?? '';
+
+            return ListTile(
+              leading: CircleAvatar(
+                backgroundImage: image.toString().isNotEmpty
+                    ? (image.toString().startsWith('http')
+                          ? NetworkImage(image)
+                          : FileImage(File(image)))
+                    : const AssetImage("images/patient.avif") as ImageProvider,
+              ),
+              title: Text(name, style: TextStyle(fontSize: r.sp(12))),
+              subtitle: Text(hospital, style: TextStyle(fontSize: r.sp(10))),
+              onTap: () {
+                final chosenDoctor = FakeDoctorsService.getAllDoctors()
+                    .firstWhere(
+                      (d) => (d['name'] ?? '') == name,
+                      orElse: () => doctor,
+                    );
+                setState(() => selectedDoctor = chosenDoctor);
+                Navigator.pop(context);
+              },
+            );
+          }).toList(),
+        );
+      },
     );
-    if (picked != null) setState(() => selectedDate = picked);
   }
 
-  void _confirmBooking() {
-    Navigator.pop(context, {
-      'doctor': selectedDoctor!['name'],
-      'doctor_id': selectedDoctor!['id'],
-      'specialty': selectedDoctor!['specialty'],
-      'area': selectedArea,
-      'date': selectedDate!.toIso8601String(),
-      'status': 'waiting',
-      'reason': selectedReason,
+  void _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2030),
+      locale: LocaleHelper.currentLocale,
+      builder: (context, child) {
+        return LocaleHelper.isRTL()
+            ? Directionality(textDirection: ui.TextDirection.rtl, child: child!)
+            : child!;
+      },
+    );
+
+    if (date != null) {
+      setState(() => selectedDate = date);
+    }
+  }
+
+  void _confirmBooking() async {
+    if (!_isValid || selectedDoctor == null) return;
+
+    final service = PatientAppointmentsService();
+
+    await service.addAppointment(
+      patientId: widget.patientId,
+      doctorId: selectedDoctor!['id'].toString(),
+      appointmentDate: selectedDate!,
+      reasonForVisit: selectedReason!,
+    );
+
+    final currentAppointments = List<Map<String, dynamic>>.from(
+      PatientAppointmentsNotifier.appointments.value,
+    );
+    currentAppointments.add({
+      "PatientId": widget.patientId,
+      "DoctorId": selectedDoctor!['id'].toString(),
+      "AppointmentDate": selectedDate!.toIso8601String(),
+      "ReasonForVisit": selectedReason!,
     });
+    PatientAppointmentsNotifier.appointments.value = currentAppointments;
+
+    Navigator.pop(context, true);
   }
 }
 
@@ -414,13 +433,15 @@ class _PressableCardState extends State<_PressableCard> {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
+
     return GestureDetector(
       onTapDown: (_) {
         if (widget.onTap != null) setState(() => _pressed = true);
       },
       onTapUp: (_) async {
         if (widget.onTap != null) {
-          await Future.delayed(const Duration(milliseconds: 120));
+          await Future.delayed(const Duration(milliseconds: 40));
           if (mounted) setState(() => _pressed = false);
           widget.onTap!();
         }
@@ -429,19 +450,18 @@ class _PressableCardState extends State<_PressableCard> {
         if (widget.onTap != null) setState(() => _pressed = false);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 40),
         transform: _pressed
             ? (Matrix4.identity()..scale(0.97))
             : Matrix4.identity(),
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: EdgeInsets.only(bottom: r.h(8)),
         decoration: BoxDecoration(
           boxShadow: _pressed
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: r.w(1),
+                    offset: Offset(0, r.h(1)),
                   ),
                 ]
               : [],

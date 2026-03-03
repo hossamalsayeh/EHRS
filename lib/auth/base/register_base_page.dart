@@ -1,18 +1,20 @@
-import 'package:ehr_app/auth/widgets/password_confirm_field.dart';
-import 'package:ehr_app/utils/locale_helper.dart';
+
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/auth/widgets/password_confirm_field.dart';
 
 class RegisterBasePage extends StatefulWidget {
   final String title;
   final String extraFieldHint;
   final TextEditingController extraController;
-  final void Function({
+  final Widget? extraSection;
+  final Future<void> Function({
     required String name,
-    required String extra,
     required String email,
     required String password,
-  })
-  onSubmit;
+    required String extra,
+  }) onSubmit;
 
   const RegisterBasePage({
     super.key,
@@ -20,6 +22,7 @@ class RegisterBasePage extends StatefulWidget {
     required this.extraFieldHint,
     required this.extraController,
     required this.onSubmit,
+    this.extraSection,
   });
 
   @override
@@ -27,110 +30,150 @@ class RegisterBasePage extends StatefulWidget {
 }
 
 class _RegisterBasePageState extends State<RegisterBasePage> {
-  final nameController = TextEditingController();
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  final confirmController = TextEditingController();
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController confirmPasswordController = TextEditingController();
 
-  void handleSubmit() {
-    if (nameController.text.trim().isEmpty ||
-        widget.extraController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
-        passwordController.text.trim().isEmpty ||
-        confirmController.text.trim().isEmpty) {
-      showMsg(LocaleHelper.tr('completeAllFields'));
-      return;
-    }
+  bool isLoading = false;
 
-    if (passwordController.text != confirmController.text) {
-      showMsg(LocaleHelper.tr('passwordMismatch'));
-      return;
-    }
-
-    widget.onSubmit(
-      name: nameController.text.trim(),
-      extra: widget.extraController.text.trim(),
-      email: emailController.text.trim(),
-      password: passwordController.text.trim(),
+  InputDecoration fieldDecoration(String hint, Responsive responsive) {
+    return InputDecoration(
+      hintText: hint,
+      isDense: true,
+      contentPadding:
+          EdgeInsets.symmetric(horizontal: responsive.w(14), vertical: responsive.h(18)),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(responsive.w(10)),
+      ),
     );
   }
 
-  void showMsg(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  Widget buildField(TextEditingController controller, String hint,
+      {bool isPassword = false, required Responsive responsive}) {
+    return TextField(
+      controller: controller,
+      obscureText: isPassword,
+      textAlign: LocaleHelper.getTextAlign(),
+      style: TextStyle(fontSize: responsive.sp(14)),
+      decoration: fieldDecoration(hint, responsive),
+    );
+  }
+
+  Future<void> submit() async {
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
+    final confirm = confirmPasswordController.text.trim();
+    final extra = widget.extraController.text.trim();
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty || confirm.isEmpty || extra.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocaleHelper.tr('completeAllFields'))),
+      );
+      return;
+    }
+
+    if (password != confirm) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocaleHelper.tr('passwordMismatch'))),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    await widget.onSubmit(
+      name: name,
+      email: email,
+      password: password,
+      extra: extra,
+    );
+
+    if (mounted) setState(() => isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(25),
-          child: Directionality(
-            textDirection: LocaleHelper.currentLanguage == 'ar'
-                ? TextDirection.rtl
-                : TextDirection.ltr,
+    final responsive = Responsive(context);
+
+    return Directionality(
+      textDirection: LocaleHelper.getTextDirection(),
+      child: Scaffold(
+        backgroundColor: Colors.grey[50],
+        appBar: AppBar(
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+        ),
+        body: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+                horizontal: responsive.w(20), vertical: responsive.h(10)),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // SizedBox(height: 5),
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.symmetric(horizontal: 80),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(25),
-                      topRight: Radius.circular(25),
-                    ),
-                    child: Image.asset(
-                      'images/logo.jpeg',
-                      fit: BoxFit.cover,
-                      height: 70,
-                    ),
-                  ),
+                SizedBox(height: responsive.h(10)),
+                SizedBox(
+                  height: responsive.h(65),
+                  child: Image.asset('images/logo.jpeg', fit: BoxFit.contain),
                 ),
-
-                SizedBox(height: 20),
-
+                SizedBox(height: responsive.h(10)),
                 Text(
                   widget.title,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: responsive.sp(18),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-
-                SizedBox(height: 20),
-
-                buildField(nameController, LocaleHelper.tr('name')),
-                SizedBox(height: 15),
-
-                buildField(widget.extraController, widget.extraFieldHint),
-                SizedBox(height: 15),
-
-                buildField(emailController, LocaleHelper.tr('email')),
-                SizedBox(height: 15),
-
+                SizedBox(height: responsive.h(20)),
+                buildField(
+                    nameController, LocaleHelper.tr('name'),
+                    responsive: responsive),
+                SizedBox(height: responsive.h(12)),
+                buildField(widget.extraController, widget.extraFieldHint,
+                    responsive: responsive),
+                SizedBox(height: responsive.h(12)),
+                buildField(emailController, LocaleHelper.tr('email'),
+                    responsive: responsive),
+                SizedBox(height: responsive.h(12)),
                 PasswordConfirmFields(
                   passwordController: passwordController,
-                  confirmController: confirmController,
+                  confirmController: confirmPasswordController,
+                  responsive: responsive,
                 ),
-
-                SizedBox(height: 25),
-
+                if (widget.extraSection != null) ...[
+                  SizedBox(height: responsive.h(12)),
+                  widget.extraSection!,
+                ],
+                SizedBox(height: responsive.h(25)),
                 SizedBox(
                   width: double.infinity,
-                  height: 45,
+                  height: responsive.h(50),
                   child: ElevatedButton(
-                    onPressed: handleSubmit,
+                    onPressed: submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(responsive.w(12)),
                       ),
                     ),
-                    child: Text(
-                      LocaleHelper.tr('createAccount'),
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
+                    child: isLoading
+                        ? SizedBox(
+                            height: responsive.h(18),
+                            width: responsive.h(18),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            LocaleHelper.tr('createAccount'),
+                            style: TextStyle(
+                                fontSize: responsive.sp(14), color: Colors.white),
+                          ),
                   ),
                 ),
               ],
@@ -140,19 +183,12 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
       ),
     );
   }
-
-  Widget buildField(TextEditingController c, String hint) {
-    return TextField(
-      controller: c,
-      textAlign: LocaleHelper.currentLanguage == 'ar'
-          ? TextAlign.right
-          : TextAlign.left,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        hintText: hint,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-      ),
-    );
-  }
 }
+
+
+
+
+
+
+
+

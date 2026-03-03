@@ -1,5 +1,5 @@
 import 'package:ehr_app/auth/base/register_base_page.dart';
-import 'package:ehr_app/home/firstscreen.dart';
+import 'package:ehr_app/home/first_screen.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -12,6 +12,7 @@ class AdminRegisterPage extends StatefulWidget {
 
 class _AdminRegisterPageState extends State<AdminRegisterPage> {
   final TextEditingController controller = TextEditingController();
+
   final List<String> mockCodes = ['100', '101', '102'];
 
   @override
@@ -26,31 +27,39 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
       title: LocaleHelper.tr('registerAdminTitle'),
       extraFieldHint: LocaleHelper.tr('adminCode'),
       extraController: controller,
-      onSubmit:
-          ({required name, required extra, required email, required password}) {
-            if (!mockCodes.contains(extra)) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(LocaleHelper.tr('adminCodeInvalid'))),
-              );
-              return;
-            }
+      onSubmit: ({
+        required name,
+        required extra,
+        required email,
+        required password,
+      }) async {
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(LocaleHelper.tr('accountCreated')),
-                backgroundColor: Colors.green,
-                duration: Duration(seconds: 2),
-              ),
-            );
+        if (!mockCodes.contains(extra)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(LocaleHelper.tr('adminCodeInvalid')),
+            ),
+          );
+          return;
+        }
 
-            Future.delayed(Duration(seconds: 2), () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => HomePage()),
-                (route) => false,
-              );
-            });
-          },
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(LocaleHelper.tr('accountCreated')),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        await Future.delayed(const Duration(seconds: 1));
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const FirstScreen()),
+          (route) => false,
+        );
+      },
     );
   }
 }
+
+

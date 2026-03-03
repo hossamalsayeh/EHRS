@@ -1,24 +1,27 @@
-import 'package:ehr_app/auth/pages/reset_password/forgot_password_page.dart';
-import 'package:ehr_app/utils/locale_helper.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:ehr_app/core/session/auth_session.dart';
+import 'package:ehr_app/home/admin/admin_home_page.dart';
+import 'package:ehr_app/home/doctor/doctor_main_screen.dart';
+import 'package:ehr_app/home/patient/patient_main_screen.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/auth/pages/reset_password/forgot_password_page.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
 class LoginBasePage extends StatefulWidget {
   final String title;
   final IconData icon;
-  final String correctEmail;
-  final String correctPassword;
-  final Widget nextPage;
+  final UserRole role;
   final Widget registernextpage;
+  final bool hideAppBar;
 
   const LoginBasePage({
     super.key,
     required this.title,
     required this.icon,
-    required this.correctEmail,
-    required this.correctPassword,
-    required this.nextPage,
+    required this.role,
     required this.registernextpage,
+    this.hideAppBar = false,
   });
 
   @override
@@ -26,13 +29,13 @@ class LoginBasePage extends StatefulWidget {
 }
 
 class _LoginBasePageState extends State<LoginBasePage> {
-  TextEditingController emailController = TextEditingController();
-  TextEditingController passwordController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   bool rememberMe = false;
   bool isPasswordVisible = false;
 
-  void login() {
+  void login() async {
     String email = emailController.text.trim();
     String pass = passwordController.text.trim();
 
@@ -41,15 +44,39 @@ class _LoginBasePageState extends State<LoginBasePage> {
       return;
     }
 
-    if (email == widget.correctEmail && pass == widget.correctPassword) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => widget.nextPage),
-        (route) => false,
+    final user = await AuthSession.validateUser(email, pass, widget.role);
+
+    if (user != null) {
+      await AuthSession.login(
+        userId: user['id']!,
+        role: widget.role,
+        rememberMe: rememberMe,
       );
+      _navigateToMainPage(user['id']!, widget.role);
     } else {
       showMessage(LocaleHelper.tr('loginError'));
     }
+  }
+
+  void _navigateToMainPage(String userId, UserRole role) {
+    Widget page;
+    switch (role) {
+      case UserRole.admin:
+        page = AdminHomePage();
+        break;
+      case UserRole.patient:
+        page = PatientMainScreen(patientId: userId);
+        break;
+      case UserRole.doctor:
+        page = DoctorMainScreen(doctorId: userId);
+        break;
+    }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+      (route) => false,
+    );
   }
 
   void showMessage(String text) {
@@ -59,117 +86,137 @@ class _LoginBasePageState extends State<LoginBasePage> {
   @override
   Widget build(BuildContext context) {
     bool isArabic = LocaleHelper.currentLanguage == 'ar';
+    final responsive = Responsive(context);
+
+    Widget content = SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: responsive.w(25)),
+      child: Column(
+        children: [
+          SizedBox(height: responsive.h(16)),
+
+          buildField(
+            controller: emailController,
+            hint: LocaleHelper.tr('email'),
+            icon: Icons.email_outlined,
+            responsive: responsive,
+          ),
+
+          SizedBox(height: responsive.h(20)),
+
+          buildField(
+            controller: passwordController,
+            hint: LocaleHelper.tr('password'),
+            icon: Icons.lock_outline,
+            isPassword: true,
+            responsive: responsive,
+          ),
+
+          SizedBox(height: responsive.h(10)),
+
+          Row(
+            children: [
+              Checkbox(
+                value: rememberMe,
+                onChanged: (v) => setState(() => rememberMe = v ?? false),
+              ),
+              Text(
+                LocaleHelper.tr('rememberMe'),
+                style: TextStyle(fontSize: responsive.sp(12)),
+              ),
+            ],
+          ),
+
+          SizedBox(height: responsive.h(20)),
+
+          SizedBox(
+            width: double.infinity,
+            height: responsive.h(50),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(responsive.w(30))),
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: login,
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xff2F80ED), Color(0xff56CCF2)],
+                  ),
+                  borderRadius: BorderRadius.all(Radius.circular(responsive.w(30))),
+                ),
+                child: Center(
+                  child: Text(
+                    LocaleHelper.tr('login'),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: responsive.sp(16),
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          SizedBox(height: responsive.h(15)),
+
+          TextButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ForgotPasswordPage(role: widget.role),
+                ),
+              );
+            },
+            child: Text(
+              LocaleHelper.tr('forgotPassword'),
+              style: TextStyle(
+                  fontSize: responsive.sp(12), color: Colors.black54),
+            ),
+          ),
+
+          SizedBox(height: responsive.h(60)),
+
+          Padding(
+            padding: const EdgeInsets.only(bottom:  50.0),
+            child: SizedBox(
+              width: double.infinity,
+              height: responsive.h(50),
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xff2F80ED)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(responsive.w(30))),
+                ),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => widget.registernextpage)),
+                child: Text(
+                  LocaleHelper.tr('createNewAccount'),
+                  style: TextStyle(
+                      color: const Color(0xff2F80ED),
+                      fontSize: responsive.sp(14),
+                      fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      appBar: AppBar(backgroundColor: Colors.grey[50], elevation: 0),
+      appBar: widget.hideAppBar
+          ? null
+          : AppBar(
+              backgroundColor: const Color(0xffF5F6FA),
+              elevation: 0,
+            ),
       body: Directionality(
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.all(25),
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(
-                    right: 20,
-                    left: 20,
-                    top: 20,
-                    bottom: 10,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(25),
-                      topRight: Radius.circular(25),
-                    ),
-                    child: Image.asset(
-                      'images/logo.jpeg',
-                      fit: BoxFit.cover,
-                      height: 140,
-                    ),
-                  ),
-                ),
-
-                buildField(
-                  controller: emailController,
-                  hint: LocaleHelper.tr('email'),
-                ),
-                SizedBox(height: 20),
-                buildField(
-                  controller: passwordController,
-                  hint: LocaleHelper.tr('password'),
-                  isPassword: true,
-                ),
-                SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 45,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                    ),
-                    onPressed: login,
-                    child: Text(
-                      LocaleHelper.tr('login'),
-                      style: TextStyle(color: Colors.white, fontSize: 18),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 15),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => ForgotPasswordPage()),
-                    );
-                  },
-                  child: Text(
-                    LocaleHelper.tr('forgotPassword'),
-                    style: TextStyle(color: Colors.black, fontSize: 15),
-                  ),
-                ),
-                SizedBox(height: 160),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(vertical: 15),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 45,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.blue),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                        backgroundColor: Colors.white,
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => widget.registernextpage,
-                          ),
-                        );
-                      },
-                      child: Text(
-                        LocaleHelper.tr('createNewAccount'),
-                        style: TextStyle(
-                          color: Colors.blue,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: content,
       ),
     );
   }
@@ -177,37 +224,53 @@ class _LoginBasePageState extends State<LoginBasePage> {
   Widget buildField({
     required TextEditingController controller,
     required String hint,
+    required IconData icon,
     bool isPassword = false,
+    required Responsive responsive,
   }) {
     bool isArabic = LocaleHelper.currentLanguage == 'ar';
 
     return TextField(
       controller: controller,
-      cursorColor: Colors.black,
-      cursorHeight: 20,
-      textAlign: isArabic ? TextAlign.right : TextAlign.left,
       obscureText: isPassword ? !isPasswordVisible : false,
+      textAlign: isArabic ? TextAlign.right : TextAlign.left,
+      style: TextStyle(fontSize: responsive.sp(16)),
       decoration: InputDecoration(
         hintText: hint,
         filled: true,
         fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-        prefixIcon: isPassword && isArabic ? null : null,
+        contentPadding: EdgeInsets.symmetric(
+          vertical: responsive.h(16),
+          horizontal: responsive.w(15),
+        ),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(responsive.w(20))),
+        prefixIcon: Icon(icon, size: responsive.sp(24)),
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
-                  isPasswordVisible
-                      ? CupertinoIcons.eye
-                      : CupertinoIcons.eye_slash,
+                  isPasswordVisible ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
+                  size: responsive.sp(24),
                 ),
-                onPressed: () {
-                  setState(() {
-                    isPasswordVisible = !isPasswordVisible;
-                  });
-                },
+                onPressed: () => setState(() => isPasswordVisible = !isPasswordVisible),
               )
             : null,
       ),
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
