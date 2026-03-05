@@ -350,6 +350,7 @@ class LocaleHelper {
       'no_allergies': 'لا توجد حساسية',
       "canceledLabel": "ملغي",
       'emailNotFound': 'البريد الإلكتروني غير موجود',
+      "emailExists": "البريد الإلكتروني موجود بالفعل",
 
     },
     'en': {
@@ -667,7 +668,7 @@ class LocaleHelper {
       'no_chronic_disease': 'No Chronic Disease',
       'no_allergies': 'No Allergies',
       "canceledLabel": "Canceled",
-
+      "emailExists": "Email already exists",
       'emailNotFound': 'Email not found',
 
     },

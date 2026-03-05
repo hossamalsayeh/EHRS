@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/services/patient/notifiers/medical_records_notifier.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +11,7 @@ class ImagingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final res = Responsive(context); 
+    final res = Responsive(context);
 
     return ValueListenableBuilder<List<MedicalRecordModel>>(
       valueListenable: MedicalRecordsNotifier.records,
@@ -20,6 +19,12 @@ class ImagingPage extends StatelessWidget {
         final radiologyRecords = records
             .where((r) => r.radiology != null && r.patientId == patientId)
             .toList();
+
+        radiologyRecords.sort((a, b) {
+          final dateA = DateTime.parse(a.radiology!.date);
+          final dateB = DateTime.parse(b.radiology!.date);
+          return dateB.compareTo(dateA); 
+        });
 
         if (radiologyRecords.isEmpty) {
           return Center(
@@ -42,9 +47,3 @@ class ImagingPage extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-

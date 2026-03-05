@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/services/patient/notifiers/medical_records_notifier.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -17,6 +16,7 @@ class PastPrescriptionsPage extends StatelessWidget {
     return ValueListenableBuilder<List<MedicalRecordModel>>(
       valueListenable: MedicalRecordsNotifier.records,
       builder: (_, records, __) {
+  
         final pastRecords = records
             .where(
               (r) =>
@@ -24,14 +24,14 @@ class PastPrescriptionsPage extends StatelessWidget {
                   DateTime.now().difference(r.date).inDays > 30 &&
                   ((r.prescription != null &&
                           r.prescription!.image.isNotEmpty) ||
-                      (r.diagnosis != null &&
-                          r.diagnosis!.isNotEmpty) ||
-                      (r.treatment != null &&
-                          r.treatment!.isNotEmpty) ||
+                      (r.diagnosis != null && r.diagnosis!.isNotEmpty) ||
+                      (r.treatment != null && r.treatment!.isNotEmpty) ||
                       (r.chiefComplaint != null &&
                           r.chiefComplaint!.isNotEmpty)),
             )
             .toList();
+
+        pastRecords.sort((a, b) => b.date.compareTo(a.date));
 
         if (pastRecords.isEmpty) {
           return Center(
@@ -52,20 +52,9 @@ class PastPrescriptionsPage extends StatelessWidget {
         return ListView.builder(
           padding: EdgeInsets.all(r.w(16)),
           itemCount: pastRecords.length,
-          itemBuilder: (_, i) =>
-              PrescriptionCard(record: pastRecords[i]),
+          itemBuilder: (_, i) => PrescriptionCard(record: pastRecords[i]),
         );
       },
     );
   }
 }
-
-
-
-
-
-
-
-
-
-

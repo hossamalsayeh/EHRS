@@ -59,6 +59,9 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage> {
     });
   }
 
+  List<Map<String, dynamic>> get _activeAppointments =>
+      _todayAppointments.where((a) => a['IsCanceled'] != true).toList();
+
   List<Map<String, dynamic>> get _filteredAppointments {
     if (_searchQuery.isEmpty) return _todayAppointments;
 
@@ -72,12 +75,10 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage> {
   }
 
   int get completedCount =>
-      _todayAppointments.where((e) => e['Status'] == 1).length;
+      _activeAppointments.where((e) => e['Status'] == 1).length;
 
   int get waitingCount =>
-      _todayAppointments
-          .where((e) => e['Status'] == 0 && e['IsCanceled'] != true)
-          .length;
+      _activeAppointments.where((e) => e['Status'] == 0).length;
 
   void _refreshTodayAppointments() {
     _loadTodayAppointments();
@@ -120,15 +121,14 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage> {
                               responsive: responsive,
                             ),
                             DashboardStatsCard(
-                              total: _todayAppointments.length,
-                              completed: completedCount,
-                              waiting: waitingCount,
+                              total: _todayAppointments.length, 
+                              completed: completedCount,        
+                              waiting: waitingCount,            
                               responsive: responsive,
                             ),
                             SizedBox(height: responsive.h(8)),
                             Padding(
-                              padding:
-                                  EdgeInsets.symmetric(horizontal: responsive.w(16)),
+                              padding: EdgeInsets.symmetric(horizontal: responsive.w(16)),
                               child: DashboardSearchBar(
                                 onChanged: (value) {
                                   setState(() => _searchQuery = value);
@@ -153,6 +153,15 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage> {
     );
   }
 }
+
+
+
+
+
+
+
+
+
 
 
 

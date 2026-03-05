@@ -4,9 +4,9 @@ import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 
 class DashboardStatsCard extends StatelessWidget {
-  final int total;
-  final int completed;
-  final int waiting;
+  final int total;      
+  final int completed;  
+  final int waiting;    
   final Responsive responsive;
 
   const DashboardStatsCard({
@@ -20,7 +20,9 @@ class DashboardStatsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = responsive;
-    double percent = total == 0 ? 0 : completed / total;
+
+    double activeTotal = (completed + waiting).toDouble();
+double percent = activeTotal == 0 ? 0 : completed / activeTotal;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
@@ -96,6 +98,13 @@ class DashboardStatsCard extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
 
 
 

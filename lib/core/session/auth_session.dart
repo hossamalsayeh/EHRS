@@ -13,6 +13,9 @@ class AuthSession {
   static String? _memoryUserId;
   static UserRole? _memoryUserRole;
 
+static String? get memoryUserId => _memoryUserId;
+  static UserRole? get memoryUserRole => _memoryUserRole;
+
   static Future<void> login({
     required String userId,
     required UserRole role,
@@ -33,14 +36,19 @@ class AuthSession {
 
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString(_userIdKey);
+
     if (userId != null) {
-      _memoryUserId = userId; 
+      _memoryUserId = userId;
+
       final roleName = prefs.getString(_roleKey);
       if (roleName != null) {
-        _memoryUserRole = UserRole.values.firstWhere((e) => e.name == roleName);
+        _memoryUserRole =
+            UserRole.values.firstWhere((e) => e.name == roleName);
       }
+
       return _memoryUserId;
     }
+
     return null;
   }
 
@@ -49,21 +57,26 @@ class AuthSession {
 
     final prefs = await SharedPreferences.getInstance();
     final roleName = prefs.getString(_roleKey);
+
     if (roleName != null) {
       _memoryUserRole =
           UserRole.values.firstWhere((e) => e.name == roleName);
       return _memoryUserRole;
     }
+
     return null;
   }
 
+  /// 👈 Get the saved user ONLY if rememberMe was used
   static Future<Map<String, String>?> getSavedUser() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString(_userIdKey);
     final roleName = prefs.getString(_roleKey);
+
     if (userId != null && roleName != null) {
       return {"id": userId, "role": roleName};
     }
+
     return null;
   }
 
@@ -78,12 +91,14 @@ class AuthSession {
           orElse: () => {},
         );
         break;
+
       case UserRole.doctor:
         user = FakeDoctorsService.getAllDoctors().firstWhere(
           (u) => u['email'] == email && u['password'] == password,
           orElse: () => {},
         );
         break;
+
       case UserRole.admin:
         user = FakeAdminsService.getAllAdmins().firstWhere(
           (u) => u['email'] == email && u['password'] == password,
@@ -95,10 +110,10 @@ class AuthSession {
     if (user.isNotEmpty) {
       return {"id": user['id'].toString()};
     }
+
     return null;
   }
 
-  
   static Future<void> logout() async {
     _memoryUserId = null;
     _memoryUserRole = null;
@@ -108,6 +123,7 @@ class AuthSession {
     await prefs.remove(_roleKey);
   }
 }
+
 
 
 
