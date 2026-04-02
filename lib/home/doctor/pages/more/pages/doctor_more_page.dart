@@ -9,6 +9,7 @@ import 'package:ehr_app/home/first_screen.dart';
 import '../widgets/doctor_more_item.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
+import 'package:ehr_app/core/models/doctor_model.dart';
 
 class DoctorMorePage extends StatefulWidget {
   final String doctorId;
@@ -19,7 +20,7 @@ class DoctorMorePage extends StatefulWidget {
 }
 
 class _DoctorMorePageState extends State<DoctorMorePage> {
-  late Map<String, dynamic> doctorData;
+  DoctorModel? doctor;
   final profileImageNotifier = ValueNotifier<String?>(null);
   late Responsive resp;
 
@@ -30,8 +31,8 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
   }
 
   void _loadDoctorData() {
-    doctorData = FakeDoctorsService.getDoctorById(widget.doctorId)!;
-    profileImageNotifier.value = doctorData['image'];
+    doctor = FakeDoctorsService.getDoctorById(widget.doctorId);
+    profileImageNotifier.value = doctor?.image;
   }
 
   void _refreshData() {
@@ -42,61 +43,69 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
 
   @override
   Widget build(BuildContext context) {
-    resp = Responsive(context); 
+    resp = Responsive(context);
 
     return ValueListenableBuilder<String?>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, lang, _) {
         return Directionality(
-          textDirection: LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
+          textDirection:
+              LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             appBar: AppBar(
-              title: Text(LocaleHelper.tr('more'),
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: resp.sp(22))),
+              title: Text(
+                LocaleHelper.tr('more'),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: resp.sp(22),
+                ),
+              ),
             ),
             body: SafeArea(
               child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: resp.h(16),
-                  left: resp.w(16),
-                  right: resp.w(16),
-                  top: resp.h(16),
-                ),
+                padding: EdgeInsets.all(resp.w(16)),
                 child: Column(
                   children: [
-                    _PressableDoctorCard(
-                      doctorData: doctorData,
-                      resp: resp,
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                DoctorProfilePage(doctorId: widget.doctorId),
-                          ),
-                        );
-                        _refreshData();
-                      },
-                    ),
+                    if (doctor != null)
+                      _PressableDoctorCard(
+                        doctor: doctor!,
+                        resp: resp,
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => DoctorProfilePage(
+                                doctorId: widget.doctorId,
+                              ),
+                            ),
+                          );
+                          _refreshData();
+                        },
+                      ),
+
                     SizedBox(height: resp.h(24)),
+
                     DoctorMoreItem(
                       icon: Icons.language,
                       title: LocaleHelper.tr('chooseLanguage'),
                       onTap: () => _showLanguageDialog(context),
                       resp: resp,
                     ),
+
                     DoctorMoreItem(
                       icon: Icons.lock_outline,
                       title: LocaleHelper.tr('changePassword'),
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const ChangePasswordPage()),
+                          MaterialPageRoute(
+                            builder: (_) => const ChangePasswordPage(),
+                          ),
                         );
                       },
                       resp: resp,
                     ),
+
                     DoctorMoreItem(
                       icon: Icons.logout,
                       title: LocaleHelper.tr('logout'),
@@ -105,7 +114,9 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
                         await AuthSession.logout();
                         Navigator.pushAndRemoveUntil(
                           context,
-                          MaterialPageRoute(builder: (_) => const FirstScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const FirstScreen(),
+                          ),
                           (route) => false,
                         );
                       },
@@ -151,12 +162,12 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
 }
 
 class _PressableDoctorCard extends StatefulWidget {
-  final Map<String, dynamic> doctorData;
+  final DoctorModel doctor;
   final Responsive resp;
   final VoidCallback onTap;
 
   const _PressableDoctorCard({
-    required this.doctorData,
+    required this.doctor,
     required this.resp,
     required this.onTap,
   });
@@ -170,20 +181,21 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
 
   @override
   Widget build(BuildContext context) {
-    final doctor = widget.doctorData;
-    final image = doctor['image'];
-    final imageProvider = image != null && image.isNotEmpty
-        ? (image.startsWith('http')
-            ? NetworkImage(image)
-            : FileImage(File(image))) as ImageProvider
-        : const AssetImage("images/patient.avif");
-
+    final doctor = widget.doctor;
     final r = widget.resp;
+
+    final imageProvider = doctor.image != null && doctor.image!.isNotEmpty
+        ? (doctor.image!.startsWith('http')
+            ? NetworkImage(doctor.image!)
+            : FileImage(File(doctor.image!)) as ImageProvider)
+        : const AssetImage("images/doctor_avatar.png");
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) async {
-        await Future.delayed(Duration(milliseconds: (100 * r.scaleWidth).toInt()));
+        await Future.delayed(
+          Duration(milliseconds: (100 * r.scaleWidth).toInt()),
+        );
         if (mounted) setState(() => _pressed = false);
         widget.onTap();
       },
@@ -191,8 +203,10 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
       child: AnimatedContainer(
         duration: Duration(milliseconds: (100 * r.scaleWidth).toInt()),
         curve: Curves.easeOut,
-        transform: _pressed ? (Matrix4.identity()..scale(0.97)) : Matrix4.identity(),
-        margin: EdgeInsets.symmetric(horizontal: 0, vertical: r.h(8)),
+        transform: _pressed
+            ? (Matrix4.identity()..scale(0.97))
+            : Matrix4.identity(),
+        margin: EdgeInsets.symmetric(vertical: r.h(8)),
         padding: EdgeInsets.all(r.w(16)),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -207,26 +221,30 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
         ),
         child: Row(
           children: [
-            CircleAvatar(radius: r.w(24), backgroundImage: imageProvider),
+            CircleAvatar(
+              radius: r.w(24),
+              backgroundImage: imageProvider,
+            ),
             SizedBox(width: r.w(18)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(doctor['name'] ?? '',
-                      style:
-                          TextStyle(fontSize: r.sp(13), fontWeight: FontWeight.bold)),
-                  SizedBox(height: r.h(4)),
-                  Text(doctor['medicalLicense'] ?? '',
-                      style: TextStyle(color: Colors.grey, fontSize: r.sp(13))),
-                  if (doctor['licenses'] != null)
-                    Padding(
-                      padding: EdgeInsets.only(top: r.h(2)),
-                      child: Text(
-                        (doctor['licenses'] as List<dynamic>).join(', '),
-                        style: TextStyle(color: Colors.grey, fontSize: r.sp(12)),
-                      ),
+                  Text(
+                    doctor.name,
+                    style: TextStyle(
+                      fontSize: r.sp(13),
+                      fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  SizedBox(height: r.h(4)),
+                  Text(
+                    doctor.medicalLicense,
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: r.sp(13),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -237,18 +255,6 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

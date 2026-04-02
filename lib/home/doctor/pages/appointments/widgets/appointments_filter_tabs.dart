@@ -15,7 +15,7 @@ class AppointmentsFilterTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
-    final tabHeight = isCompact ? responsive.h(36) : responsive.w(44);
+    final tabHeight = isCompact ? responsive.sp(40) : responsive.w(44);
     final fontSize = isCompact ? responsive.sp(13) : responsive.sp(15);
     return Row(
       children: [

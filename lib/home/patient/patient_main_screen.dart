@@ -1,4 +1,15 @@
 
+
+
+
+
+
+
+
+
+
+
+
 import 'package:flutter/material.dart';
 import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_dashboard_page.dart';
 import 'pages/appointments/pages/patient_appointments_page.dart';

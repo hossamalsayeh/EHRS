@@ -5,7 +5,7 @@ import 'package:ehr_app/core/models/radiology_model.dart';
 import 'package:ehr_app/core/models/prescription_model.dart';
 import 'package:ehr_app/core/services/patient/medical_records_service.dart';
 import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
+import 'package:ehr_app/core/services/patient/patient_appointments_service.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -20,6 +20,7 @@ class AddRecordPage extends StatefulWidget {
 
 class _AddRecordPageState extends State<AddRecordPage> {
   final _patientId = TextEditingController();
+  final _appointmentId = TextEditingController();
   final _chiefComplaint = TextEditingController();
   final _diagnosis = TextEditingController();
   final _clinicalNotes = TextEditingController();
@@ -29,14 +30,14 @@ class _AddRecordPageState extends State<AddRecordPage> {
   File? _prescriptionImage;
 
   final MedicalRecordsService _service = MedicalRecordsService();
-  Map<String, dynamic>? doctorData;
+  final PatientAppointmentsService _appointmentsService =
+      PatientAppointmentsService();
 
   late Responsive resp;
 
   @override
   void initState() {
     super.initState();
-    doctorData = FakeDoctorsService.getDoctorById(widget.doctorId);
   }
 
   Future<void> _pickImage(bool isRadiology) async {
@@ -136,60 +137,111 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
-  Future<void> _submitRecord() async {
-    if (_patientId.text.isEmpty || _diagnosis.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocaleHelper.tr("enterPatientIdAndDiagnosis"))),
-      );
-      return;
-    }
 
-    final patient = FakePatientsService.getPatientById(_patientId.text);
-    if (patient == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocaleHelper.tr("patientNotRegistered"))),
-      );
-      return;
-    }
 
-    final autoAppointmentId = "APT-${DateTime.now().millisecondsSinceEpoch}";
 
-    await _service.addRecord(
-      patientId: _patientId.text,
-      doctorId: widget.doctorId,
-      appointmentId: autoAppointmentId,
-      chiefComplaint: _chiefComplaint.text,
-      diagnosis: _diagnosis.text,
-      clinicalNotes: _clinicalNotes.text,
-      treatment: _treatment.text,
-      radiology: _radiologyImage != null
-          ? RadiologyModel(
-              image: _radiologyImage!.path,
-              report: '',
-              date: DateTime.now().toIso8601String(),
-            )
-          : null,
-      prescription: _prescriptionImage != null
-          ? PrescriptionModel(
-              image: _prescriptionImage!.path,
-              date: DateTime.now(),
-            )
-          : null,
+Future<void> _submitRecord() async {
+  if (_patientId.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("enterPatientId"))),
     );
-
-    Navigator.pop(context);
+    return;
   }
+
+  if (_appointmentId.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("enterAppointmentId"))),
+    );
+    return;
+  }
+
+  if (_chiefComplaint.text.isEmpty &&
+      _diagnosis.text.isEmpty &&
+      _clinicalNotes.text.isEmpty &&
+      _treatment.text.isEmpty &&
+      _radiologyImage == null &&
+      _prescriptionImage == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("enterAtLeastOneOtherField"))),
+    );
+    return;
+  }
+
+  final patient =
+      FakePatientsService.getPatientById(_patientId.text);
+
+  if (patient == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("patientNotRegistered"))),
+    );
+    return;
+  }
+
+  final appointment =
+      await _appointmentsService.getAppointmentById(_appointmentId.text);
+
+  if (appointment == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("appointmentNotFound"))),
+    );
+    return;
+  }
+
+  /// ✅ FIXED MODEL ACCESS
+  if (appointment.patientId != _patientId.text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content:
+            Text(LocaleHelper.tr("appointmentDoesNotMatchPatient")),
+      ),
+    );
+    return;
+  }
+
+  if (appointment.isCanceled == true) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleHelper.tr("appointmentCanceled"))),
+    );
+    return;
+  }
+
+  await _service.addRecord(
+    patientId: _patientId.text,
+    doctorId: widget.doctorId,
+    appointmentId: _appointmentId.text,
+    chiefComplaint: _chiefComplaint.text,
+    diagnosis: _diagnosis.text,
+    clinicalNotes: _clinicalNotes.text,
+    treatment: _treatment.text,
+    radiology: _radiologyImage != null
+        ? RadiologyModel(
+            image: _radiologyImage!.path,
+            report: '',
+            date: DateTime.now().toIso8601String(),
+          )
+        : null,
+    prescription: _prescriptionImage != null
+        ? PrescriptionModel(
+            image: _prescriptionImage!.path,
+            date: DateTime.now(),
+          )
+        : null,
+  );
+
+  Navigator.pop(context);
+}
+
+
 
   @override
   Widget build(BuildContext context) {
     resp = Responsive(context);
-    final autoAppointmentId = "APT-${DateTime.now().millisecondsSinceEpoch}";
 
     return Directionality(
       textDirection: LocaleHelper.getTextDirection(),
       child: Scaffold(
         appBar: AppBar(
-            centerTitle: true,
+          centerTitle: true,
           title: Text(LocaleHelper.tr("addMedicalRecord"),
               style: TextStyle(fontSize: resp.sp(20))),
         ),
@@ -197,44 +249,8 @@ class _AddRecordPageState extends State<AddRecordPage> {
           padding: EdgeInsets.all(resp.w(16)),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: EdgeInsets.all(resp.w(12)),
-                      margin: EdgeInsets.only(bottom: resp.h(16)),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(resp.w(12)),
-                      ),
-                      child: Text(
-                        "${LocaleHelper.tr("doctorId")}: ${doctorData?['id'] ?? widget.doctorId}",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: resp.sp(9)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: resp.w(12)),
-                  Expanded(
-                    child: Container(
-                      padding: EdgeInsets.all(resp.w(12)),
-                      margin: EdgeInsets.only(bottom: resp.h(16)),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(resp.w(12)),
-                      ),
-                      child: Text(
-                        "${LocaleHelper.tr("appointmentId")}: $autoAppointmentId",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: resp.sp(9)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
               _buildInputField(LocaleHelper.tr("patientId"), _patientId),
+              _buildInputField(LocaleHelper.tr("appointmentId"), _appointmentId),
               _buildInputField(LocaleHelper.tr("chiefComplaint"), _chiefComplaint),
               _buildInputField(LocaleHelper.tr("diagnosis"), _diagnosis),
               _buildInputField(LocaleHelper.tr("clinicalNotes"), _clinicalNotes,
@@ -298,7 +314,7 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
         ),
         child: Center(
           child: Text(
-            "+ Add Record",
+           LocaleHelper.tr("addRecordButton"),
             style: TextStyle(
                 color: Colors.white, fontWeight: FontWeight.bold, fontSize: r.sp(14)),
           ),
@@ -307,15 +323,6 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
     );
   }
 }
-
-
-
-
-
-
-
-
-
 
 
 

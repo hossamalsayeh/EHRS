@@ -1,3 +1,6 @@
+
+
+
 import 'package:flutter/material.dart';
 
 class LocaleHelper {
@@ -340,7 +343,7 @@ class LocaleHelper {
       "no_radiology_records": "لا توجد سجلات أشعة متاحة",
       "medicalLicense": "الرخصة الطبية",
       "selectBirthDate": "اختر تاريخ الميلاد",
-      'signingDoctor': 'تسجيل الدخول كدكتور',
+      'signingDoctor': 'تسجيل الدخول كطبيب ',
       'signingPatient': 'تسجيل الدخول كمريض',
       "enter_chronic_disease": "ادخل المرض المزمن",
       'edit_field': 'تعديل {field}',
@@ -351,6 +354,53 @@ class LocaleHelper {
       "canceledLabel": "ملغي",
       'emailNotFound': 'البريد الإلكتروني غير موجود',
       "emailExists": "البريد الإلكتروني موجود بالفعل",
+      "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
+      "licenseMustBe8Digits": "يجب أن تتكون الرخصة الطبية من 8 أرقام",
+      "chooseSpecialty": "من فضلك اختر التخصص",
+      "licenseNotRegistered": "الرخصة الطبية غير مسجلة",
+      "weakPassword":
+          "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل وتشمل حرف كبير وحرف صغير ورقم ورمز",
+      "nationalIdMustBe14Digits": "الرقم القومي يجب أن يكون 14 رقمًا",
+      'noResultsFound': 'لا توجد نتائج',
+'searchSpecialty': 'ابحث عن التخصص',
+
+"chooseGovernorate": "اختر المحافظة",
+"doctorNotFound": "لم يتم العثور على الطبيب",
+"please_select_specialty_first": "يرجى اختيار التخصص أولاً",
+"licenseAlreadyUsed": "تم استخدام الرخصة الطبية من قبل",
+"nationalIdExists": "الرقم القومي مسجل بالفعل",
+"doctor_not_found": "لم يتم العثور علي الطبيب",
+"patient_not_found": "المريض غير موجود",
+"medicalRecordDetails": "تفاصيل السجل الطبي",
+  "enterPatientId": "الرجاء إدخال رقم المريض",  
+  "addRecordButton": "+ إضافة سجل",
+"enterAtLeastOneOtherField": "الرجاء إدخال حقل واحد على الأقل من باقي البيانات",
+
+  "appointmentCanceled": "هذا الحجز تم إلغاؤه",
+  "appointmentDoesNotMatchPatient": "رقم الحجز لا يطابق المريض",
+  "appointmentNotFound": "رقم الحجز غير موجود",
+  "enterAppointmentId": "الرجاء إدخال رقم الحجز",
+  "surgery_type": "نوع العملية",
+  "edit_surgery": "تعديل العملية",
+  "select_surgery_date": "اختر تاريخ العملية",
+  "complete_all_fields": "أكمل جميع الحقول",
+  "addSurgeryButton": "إضافة عملية +",
+    'records': 'السجلات',
+"search_patient": "بحث عن مريض",
+"noMedicalRecordsFound": "لا توجد سجلات طبية",
+"enter_national_id": "أدخل الرقم القومي",
+"surgery": "العمليات الجراحية",
+"no_surgeries_found": "لا توجد عمليات",
+"no_chronic_diseases": "لا يوجد أمراض مزمنة",
+"ssn_must_be_14_digits": "الرقم القومي يجب أن يكون 14 رقم",
+  "no_medical_records_found": "لا توجد سجلات طبية",
+  "no_surgeries": "لا توجد عمليات",
+      "no_recent_visits": "لا توجد زيارات حديثة"
+
+
+
+
+
 
     },
     'en': {
@@ -670,9 +720,69 @@ class LocaleHelper {
       "canceledLabel": "Canceled",
       "emailExists": "Email already exists",
       'emailNotFound': 'Email not found',
+      "invalidEmail": "Please enter a valid email",
+      "licenseMustBe8Digits": "Medical license must be 8 digits",
+      "chooseSpecialty": "Please choose a specialty",
+      "licenseNotRegistered": "Medical license is not registered",
+      "weakPassword":
+          "Password must contain at least 8 characters including uppercase, lowercase, number, and symbol",
+      "nationalIdMustBe14Digits": "National ID must be 14 digits",
+      'noResultsFound': 'No results found',
+'searchSpecialty': 'Search specialty',
+"chooseGovernorate": "Choose Governorate",
+"doctorNotFound": "Doctor Not Found",
+"please_select_specialty_first": "Please select specialty first",
+"licenseAlreadyUsed": "Medical license already used",
+"nationalIdExists": "National ID already registered",
+"doctor_not_found": "Doctor not found",
+"patient_not_found": "Patient not found",
+"medicalRecordDetails": "Medical Record Details",
+  "enterPatientId": "Please enter patient ID",
+  
+  "enterAtLeastOneOtherField": "Please enter at least one other field",
+  "addRecordButton": "+ Add Record",
+  "enterAtLeastOneOtherField_en": "Please enter at least one other field",
+  
+  "appointmentCanceled": "This appointment has been canceled",
+  "appointmentDoesNotMatchPatient": "Appointment ID does not match the patient",
+  "appointmentNotFound": "Appointment ID not found",
+  "enterAppointmentId": "Please enter the appointment ID",
+  "surgery_type": "Surgery Type",
+  "edit_surgery": "Edit Surgery",
+  "select_surgery_date": "Select Surgery Date",
+  "complete_all_fields": "Complete All Fields",
+  "addSurgeryButton": "Add Surgery +",
+  'records': 'Records',
+  "noMedicalRecordsFound": "No medical records found",
+
+"search_patient": "Search Patient",
+"enter_national_id": "Enter National ID", 
+"surgery": "Surgery",
+"no_surgeries_found": "No surgeries found",
+"no_chronic_diseases": "No chronic diseases",
+"ssn_must_be_14_digits": "SSN must be 14 digits",
+  "no_medical_records_found": "No medical records found",
+    "no_surgeries": "No surgeries",
+    "no_recent_visits": "No recent visits"
 
     },
   };
+
+
+static String translateLookup(
+  String value,
+  Map<String, Map<String, String>> table,
+) {
+  final entry = table.entries.firstWhere(
+    (e) => e.value['en'] == value || e.value['ar'] == value,
+    orElse: () => MapEntry('', {'en': value, 'ar': value}),
+  );
+
+  return isRTL() ? entry.value['ar']! : entry.value['en']!;
+}
+
+
+
 
   static String tr(String key) {
     return translations[_currentLanguage]?[key] ?? key;

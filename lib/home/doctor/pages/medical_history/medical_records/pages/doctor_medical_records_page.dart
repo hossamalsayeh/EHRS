@@ -24,6 +24,7 @@ class _DoctorMedicalRecordsPageState
   List<MedicalRecordModel> _records = [];
   List<MedicalRecordModel> _filtered = [];
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _isLoading = true;
 
   late Responsive responsive;
@@ -35,7 +36,17 @@ class _DoctorMedicalRecordsPageState
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   bool get wantKeepAlive => true;
+
+
+
 
   Future<void> _loadRecords() async {
     setState(() => _isLoading = true);
@@ -46,42 +57,51 @@ class _DoctorMedicalRecordsPageState
 
     setState(() {
       _records = doctorRecords;
-      _filtered = doctorRecords;
+      _filtered = doctorRecords.reversed.toList(); 
       _isLoading = false;
     });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
-  void _search(String query) {
-    setState(() {
-      _filtered = _records.where((r) {
-        final patient = FakePatientsService.getPatientById(r.patientId);
-        if (patient == null) return false;
-        final nameMatches =
-            patient['name'].toString().toLowerCase().contains(query.toLowerCase());
-        final idMatches = patient['id'].toString().contains(query);
-        return nameMatches || idMatches;
-      }).toList();
-    });
+
+
+
+
+void _search(String query) {
+  final filtered = _records.where((r) {
+    final patient = FakePatientsService.getPatientById(r.patientId);
+    if (patient == null) return false;
+
+    final nameMatches =
+        patient.name.toLowerCase().contains(query.toLowerCase());
+
+    final idMatches =
+        patient.id.contains(query);
+
+    return nameMatches || idMatches;
+  }).toList();
+
+  setState(() {
+    _filtered = filtered.reversed.toList();
+  });
+
+  if (_scrollController.hasClients) {
+    _scrollController.jumpTo(0);
   }
+}
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    responsive = Responsive(context); 
+    responsive = Responsive(context);
 
     return Directionality(
       textDirection: LocaleHelper.getTextDirection(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            LocaleHelper.tr("medicalRecords"),
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: responsive.sp(22),
-            ),
-          ),
-          elevation: 0,
-        ),
+       
         floatingActionButton: _AddRecordButton(
           responsive: responsive,
           onTap: () async {
@@ -100,7 +120,7 @@ class _DoctorMedicalRecordsPageState
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                        responsive.w(16), responsive.h(16), responsive.w(16), responsive.h(12)),
+                        responsive.w(16), responsive.h(4), responsive.w(16), responsive.h(12)),
                     child: Container(
                       height: responsive.h(42),
                       decoration: BoxDecoration(
@@ -134,28 +154,14 @@ class _DoctorMedicalRecordsPageState
                             ),
                           )
                         : ListView.builder(
+                            controller: _scrollController,
                             padding: EdgeInsets.only(bottom: responsive.h(16)),
                             itemCount: _filtered.length,
                             itemBuilder: (context, index) {
                               final record = _filtered[index];
-                              return TweenAnimationBuilder<double>(
-                                duration:
-                                    Duration(milliseconds: 300 + (index * 80)),
-                                tween: Tween(begin: 0, end: 1),
-                                builder: (context, value, child) {
-                                  return Opacity(
-                                    opacity: value,
-                                    child: Transform.translate(
-                                      offset:
-                                          Offset(0, responsive.h(20) * (1 - value)),
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child: RecordCardWidget(
-                                  record: record,
-                                  responsive: responsive,
-                                ),
+                              return RecordCardWidget(
+                                record: record,
+                                responsive: responsive,
                               );
                             },
                           ),
@@ -196,6 +202,16 @@ class _AddRecordButton extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
 
 
 

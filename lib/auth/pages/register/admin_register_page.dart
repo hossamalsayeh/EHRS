@@ -27,13 +27,14 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
       title: LocaleHelper.tr('registerAdminTitle'),
       extraFieldHint: LocaleHelper.tr('adminCode'),
       extraController: controller,
+      extraLength: 3, // مؤقت علشان الكود يشتغل
+      extraErrorKey: 'adminCodeInvalid', // مؤقت
       onSubmit: ({
         required name,
         required extra,
         required email,
         required password,
       }) async {
-
         if (!mockCodes.contains(extra)) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -61,5 +62,3 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
     );
   }
 }
-
-

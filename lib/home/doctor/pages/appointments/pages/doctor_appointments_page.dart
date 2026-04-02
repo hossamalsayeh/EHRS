@@ -1,5 +1,4 @@
 
-// DoctorAppointmentsPage.dart (Fixed)
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/home/doctor/pages/appointments/widgets/appointments_filter_tabs.dart';
@@ -7,6 +6,10 @@ import 'package:ehr_app/home/doctor/pages/appointments/widgets/doctor_appointmen
 import 'package:ehr_app/core/services/patient/patient_appointments_service.dart';
 import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/core/constants/app_lookup_tables.dart';
+
+import 'package:ehr_app/core/models/appointment_model.dart';
+import 'package:ehr_app/core/models/patient_model.dart';
 
 class DoctorAppointmentsPage extends StatefulWidget {
   final String doctorId;
@@ -14,16 +17,19 @@ class DoctorAppointmentsPage extends StatefulWidget {
   const DoctorAppointmentsPage({super.key, required this.doctorId});
 
   @override
-  State<DoctorAppointmentsPage> createState() => _DoctorAppointmentsPageState();
+  State<DoctorAppointmentsPage> createState() =>
+      _DoctorAppointmentsPageState();
 }
 
-class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
+class _DoctorAppointmentsPageState
+    extends State<DoctorAppointmentsPage>
     with AutomaticKeepAliveClientMixin {
   final _service = PatientAppointmentsService();
 
-  List<Map<String, dynamic>> _appointments = [];
+  List<AppointmentModel> _appointments = [];
   bool _isLoading = true;
-  int _selectedTab = 0; 
+
+  int _selectedTab = 0;
   String _searchQuery = '';
 
   @override
@@ -37,7 +43,9 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
 
   Future<void> _loadAppointments() async {
     setState(() => _isLoading = true);
-    final data = await _service.getAppointmentsByDoctorId(widget.doctorId);
+
+    final data =
+        await _service.getAppointmentsByDoctorId(widget.doctorId);
 
     setState(() {
       _appointments = data;
@@ -46,49 +54,69 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
   }
 
   void _markAppointmentCompleted(String id) {
-    final index = _appointments.indexWhere((a) => a['AppointmentId'] == id);
-    if (index != -1) {
-      setState(() {
-        _appointments[index]['Status'] = 1;
-      });
-    }
+    setState(() {
+      final index =
+          _appointments.indexWhere((a) => a.appointmentId == id);
+
+      if (index != -1) {
+        _appointments[index] = _appointments[index]
+            .copyWith(status: AppointmentStatus.completed);
+      }
+    });
   }
 
-  List<Map<String, dynamic>> get _filteredAppointments {
+  String localizedReason(String serverText) {
+    final match = AppLookupTables.reasons.entries.firstWhere(
+      (e) =>
+          e.value['en'] == serverText ||
+          e.value['ar'] == serverText,
+      orElse: () => MapEntry(
+        'unknown',
+        {'en': serverText, 'ar': serverText},
+      ),
+    );
+
+    return LocaleHelper.isRTL()
+        ? match.value['ar']!
+        : match.value['en']!;
+  }
+
+  List<AppointmentModel> get _filteredAppointments {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
     return _appointments.where((a) {
-      final date = DateTime.tryParse(a['AppointmentDate'] ?? '');
-      if (date == null) return false;
+      final appointmentDate =
+          DateTime(a.date.year, a.date.month, a.date.day);
 
-      final appointmentDate = DateTime(date.year, date.month, date.day);
-
-      bool tabFilter = _selectedTab == 0
-          ? appointmentDate.isAtSameMomentAs(today) || appointmentDate.isAfter(today)
+      final isUpcoming = _selectedTab == 0
+          ? !appointmentDate.isBefore(today)
           : appointmentDate.isBefore(today);
 
-      if (!tabFilter) return false;
+      if (!isUpcoming) return false;
 
       if (_searchQuery.isEmpty) return true;
 
-      final patient = FakePatientsService.getPatientById(a['PatientId']);
-      final patientName = patient?['name'] ?? '';
-      final patientId = a['PatientId'] ?? '';
+      final PatientModel? patient =
+          FakePatientsService.getPatientById(a.patientId);
 
-      return patientName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          patientId.toLowerCase().contains(_searchQuery.toLowerCase());
+      final patientName = patient?.name ?? '';
+      final patientId = a.patientId;
+
+      return patientName
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase()) ||
+          patientId
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase());
     }).toList()
-      ..sort((a, b) {
-        final dateA = DateTime.tryParse(a['AppointmentDate'] ?? '') ?? DateTime.now();
-        final dateB = DateTime.tryParse(b['AppointmentDate'] ?? '') ?? DateTime.now();
-        return dateA.compareTo(dateB);
-      });
+      ..sort((a, b) => a.date.compareTo(b.date));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
+
     final responsive = Responsive(context);
 
     return Directionality(
@@ -115,36 +143,56 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
                 onRefresh: _loadAppointments,
                 child: Column(
                   children: [
+                    SizedBox(height: responsive.h(8)),
+
                     Padding(
                       padding: EdgeInsets.symmetric(
-                          horizontal: responsive.w(16), vertical: responsive.h(8)),
+                        horizontal: responsive.w(16),
+                      ),
+                      child: AppointmentsFilterTabs(
+                        selectedIndex: _selectedTab,
+                        onChanged: (index) =>
+                            setState(() => _selectedTab = index),
+                        isCompact: true,
+                      ),
+                    ),
+
+                    SizedBox(height: responsive.h(4)),
+
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: responsive.w(16),
+                        vertical: responsive.h(8),
+                      ),
                       child: SizedBox(
                         height: responsive.h(42),
                         child: TextField(
                           decoration: InputDecoration(
-                            hintText: LocaleHelper.tr("searchByNameOrId"),
-                            prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
+                            hintText:
+                                LocaleHelper.tr("searchByNameOrId"),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              size: responsive.sp(20),
+                            ),
                             filled: true,
                             fillColor: Colors.grey.shade200,
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(responsive.w(12)),
+                              borderRadius: BorderRadius.circular(
+                                responsive.w(12),
+                              ),
                               borderSide: BorderSide.none,
                             ),
                             contentPadding: EdgeInsets.symmetric(
-                                vertical: 0, horizontal: responsive.w(12)),
+                              vertical: 0,
+                              horizontal: responsive.w(12),
+                            ),
                           ),
-                          style: TextStyle(fontSize: responsive.sp(14)),
-                          onChanged: (value) => setState(() => _searchQuery = value),
+                          style: TextStyle(
+                            fontSize: responsive.sp(14),
+                          ),
+                          onChanged: (value) =>
+                              setState(() => _searchQuery = value),
                         ),
-                      ),
-                    ),
-
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: responsive.w(16)),
-                      child: AppointmentsFilterTabs(
-                        selectedIndex: _selectedTab,
-                        onChanged: (index) => setState(() => _selectedTab = index),
-                        isCompact: true,
                       ),
                     ),
 
@@ -154,7 +202,8 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
                       child: _filteredAppointments.isEmpty
                           ? Center(
                               child: Text(
-                                LocaleHelper.tr("noAppointmentsFound"),
+                                LocaleHelper.tr(
+                                    "noAppointmentsFound"),
                                 style: TextStyle(
                                   color: Colors.grey,
                                   fontSize: responsive.sp(14),
@@ -163,28 +212,52 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
                             )
                           : ListView.builder(
                               padding: EdgeInsets.symmetric(
-                                  horizontal: responsive.w(16),
-                                  vertical: responsive.h(8)),
-                              itemCount: _filteredAppointments.length,
+                                horizontal: responsive.w(16),
+                                vertical: responsive.h(8),
+                              ),
+                              itemCount:
+                                  _filteredAppointments.length,
                               itemBuilder: (context, index) {
-                                final appt = _filteredAppointments[index];
+                                final appt =
+                                    _filteredAppointments[index];
+
+                                /// 🔥 أهم سطر (الترجمة رجعت)
+                                final localizedAppt = appt.copyWith(
+                                  reasonForVisit:
+                                      localizedReason(
+                                          appt.reasonForVisit),
+                                );
+
                                 return TweenAnimationBuilder<double>(
-                                  tween: Tween(begin: 0, end: 1),
-                                  duration: Duration(milliseconds: 300 + index * 80),
-                                  builder: (context, value, child) {
+                                  tween:
+                                      Tween(begin: 0, end: 1),
+                                  duration: Duration(
+                                    milliseconds:
+                                        300 + index * 80,
+                                  ),
+                                  builder:
+                                      (context, value, child) {
                                     return Opacity(
                                       opacity: value,
                                       child: Transform.translate(
-                                        offset: Offset(0, responsive.h(20) * (1 - value)),
+                                        offset: Offset(
+                                          0,
+                                          responsive.h(20) *
+                                              (1 - value),
+                                        ),
                                         child: child,
                                       ),
                                     );
                                   },
                                   child: DoctorAppointmentCard(
-                                    key: ValueKey(appt['AppointmentId']),
-                                    appointment: appt,
+                                    key: ValueKey(
+                                      appt.appointmentId,
+                                    ),
+                                    appointment: localizedAppt,
                                     onStatusChanged: () =>
-                                        _markAppointmentCompleted(appt['AppointmentId']),
+                                        _markAppointmentCompleted(
+                                      appt.appointmentId,
+                                    ),
                                   ),
                                 );
                               },
@@ -197,6 +270,14 @@ class _DoctorAppointmentsPageState extends State<DoctorAppointmentsPage>
     );
   }
 }
+
+
+
+
+
+
+
+
 
 
 

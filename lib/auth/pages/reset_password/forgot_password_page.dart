@@ -53,15 +53,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     child: Image.asset(
                       'images/logo.jpeg',
                       fit: BoxFit.cover,
-                      height: responsive.h(70),
+                      height: responsive.sp(90),
                     ),
                   ),
                 ),
-                SizedBox(height: responsive.h(50)),
+                SizedBox(height: responsive.sp(30)),
                 Text(
                   LocaleHelper.tr('forgotPassword'),
                   style: TextStyle(
-                      fontSize: responsive.sp(24), fontWeight: FontWeight.bold),
+                      fontSize: responsive.sp(18), fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: responsive.h(20)),
                 TextField(
@@ -83,7 +83,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 SizedBox(height: responsive.h(20)),
                 SizedBox(
                   width: double.infinity,
-                  height: responsive.h(45),
+                  height: responsive.sp(45),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
