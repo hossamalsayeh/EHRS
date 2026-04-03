@@ -43,16 +43,13 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
           textDirection:
               LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
-            // backgroundColor: const Color(0xffF7F8FA),
             appBar: AppBar(
-              // backgroundColor: Colors.white,
               elevation: 0,
               title: Text(
                 LocaleHelper.tr('medical'),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: r.sp(22),
-                  // color: Colors.black,
                 ),
               ),
               iconTheme: IconThemeData(
@@ -83,12 +80,5 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
     );
   }
 }
-
-
-
-
-
-
-
 
 

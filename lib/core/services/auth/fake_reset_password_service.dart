@@ -12,7 +12,6 @@ class FakeResetPasswordService {
   static final Map<String, String> _codes = {};
   // email -> code
 
-  /// ================= SEND CODE =================
   static bool sendCode({
     required String email,
     required UserRole role,
@@ -42,7 +41,6 @@ class FakeResetPasswordService {
     return true;
   }
 
-  /// ================= VERIFY CODE =================
   static bool verifyCode({
     required String email,
     required String code,
@@ -50,7 +48,6 @@ class FakeResetPasswordService {
     return _codes[email] == code;
   }
 
-  /// ================= RESET PASSWORD =================
   static bool resetPassword({
     required String email,
     required String newPassword,

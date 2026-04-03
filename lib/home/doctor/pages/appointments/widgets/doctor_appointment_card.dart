@@ -43,7 +43,6 @@ class DoctorAppointmentCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// Name + Status
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -66,7 +65,6 @@ class DoctorAppointmentCard extends StatelessWidget {
 
             SizedBox(height: responsive.h(8)),
 
-            /// Date + ID
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -89,7 +87,6 @@ class DoctorAppointmentCard extends StatelessWidget {
 
             SizedBox(height: responsive.h(8)),
 
-            /// Reason (already localized ✔)
             Row(
               children: [
                 Expanded(
@@ -107,7 +104,6 @@ class DoctorAppointmentCard extends StatelessWidget {
 
             SizedBox(height: responsive.h(12)),
 
-            /// Action Button
             if (!isCanceled &&
                 appointment.status != AppointmentStatus.completed)
               AppointmentStatusButton(

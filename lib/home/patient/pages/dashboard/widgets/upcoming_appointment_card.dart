@@ -1,16 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';

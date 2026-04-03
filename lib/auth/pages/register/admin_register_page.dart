@@ -27,8 +27,8 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
       title: LocaleHelper.tr('registerAdminTitle'),
       extraFieldHint: LocaleHelper.tr('adminCode'),
       extraController: controller,
-      extraLength: 3, // مؤقت علشان الكود يشتغل
-      extraErrorKey: 'adminCodeInvalid', // مؤقت
+      extraLength: 3, 
+      extraErrorKey: 'adminCodeInvalid', 
       onSubmit: ({
         required name,
         required extra,

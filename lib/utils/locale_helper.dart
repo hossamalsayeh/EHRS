@@ -395,9 +395,8 @@ class LocaleHelper {
 "ssn_must_be_14_digits": "الرقم القومي يجب أن يكون 14 رقم",
   "no_medical_records_found": "لا توجد سجلات طبية",
   "no_surgeries": "لا توجد عمليات",
-      "no_recent_visits": "لا توجد زيارات حديثة"
-
-
+      "no_recent_visits": "لا توجد زيارات حديثة",
+        "searchByName": "البحث بالاسم",
 
 
 
@@ -763,7 +762,8 @@ class LocaleHelper {
 "ssn_must_be_14_digits": "SSN must be 14 digits",
   "no_medical_records_found": "No medical records found",
     "no_surgeries": "No surgeries",
-    "no_recent_visits": "No recent visits"
+    "no_recent_visits": "No recent visits",
+      "searchByName": "Search by name",
 
     },
   };

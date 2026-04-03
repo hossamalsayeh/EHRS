@@ -187,7 +187,6 @@ Future<void> _submitRecord() async {
     return;
   }
 
-  /// ✅ FIXED MODEL ACCESS
   if (appointment.patientId != _patientId.text) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

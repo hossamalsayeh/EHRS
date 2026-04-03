@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // 🎨 Primary Color
-  static const Color primaryColor = Color(0xFF18537F); // غيره براحتك
+  static const Color primaryColor = Color(0xFF18537F); 
 
   static ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -28,7 +27,6 @@ class AppTheme {
       ),
     ),
 
-    // Bottom Navigation
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       selectedItemColor: primaryColor,
       unselectedItemColor: Colors.black38,

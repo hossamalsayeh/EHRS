@@ -101,14 +101,11 @@ class _DoctorAppointmentsPageState
           FakePatientsService.getPatientById(a.patientId);
 
       final patientName = patient?.name ?? '';
-      final patientId = a.patientId;
 
       return patientName
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
-          patientId
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase());
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase());
+
     }).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
   }
@@ -169,7 +166,7 @@ class _DoctorAppointmentsPageState
                         child: TextField(
                           decoration: InputDecoration(
                             hintText:
-                                LocaleHelper.tr("searchByNameOrId"),
+                                LocaleHelper.tr("searchByName"),
                             prefixIcon: Icon(
                               Icons.search,
                               size: responsive.sp(20),
@@ -221,7 +218,6 @@ class _DoctorAppointmentsPageState
                                 final appt =
                                     _filteredAppointments[index];
 
-                                /// 🔥 أهم سطر (الترجمة رجعت)
                                 final localizedAppt = appt.copyWith(
                                   reasonForVisit:
                                       localizedReason(
@@ -270,8 +266,6 @@ class _DoctorAppointmentsPageState
     );
   }
 }
-
-
 
 
 

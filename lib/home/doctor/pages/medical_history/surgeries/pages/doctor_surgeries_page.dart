@@ -1,7 +1,9 @@
+
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/models/surgery_model.dart';
 import 'package:ehr_app/core/services/patient/surgeries_service.dart';
+import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/widgets/surgery_card_widget.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/pages/add_surgery_page.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
@@ -21,6 +23,11 @@ class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
   final SurgeryService _service = SurgeryService();
 
   List<SurgeryModel> _surgeries = [];
+  List<SurgeryModel> _filtered = [];
+
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
   bool _isLoading = true;
   late Responsive resp;
 
@@ -30,106 +37,134 @@ class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
     _loadSurgeries();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadSurgeries() async {
     setState(() => _isLoading = true);
 
     final data = await _service.getAll();
 
-    final filtered = data
-        .where((s) => s.doctorId == widget.doctorId)
-        .toList();
+    final filtered =
+        data.where((s) => s.doctorId == widget.doctorId).toList();
 
     setState(() {
-      _surgeries = filtered.reversed.toList(); 
+      _surgeries = filtered;
+      _filtered = filtered.reversed.toList();
       _isLoading = false;
     });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  void _search(String query) {
+    final filtered = _surgeries.where((s) {
+      final patient = FakePatientsService.getPatientById(s.patientId);
+      if (patient == null) return false;
+
+      return patient.name.toLowerCase().contains(query.toLowerCase());
+    }).toList();
+
+    setState(() {
+      _filtered = filtered.reversed.toList();
+    });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   @override
-
   Widget build(BuildContext context) {
-  super.build(context);
-  resp = Responsive(context);
+    super.build(context);
+    resp = Responsive(context);
 
-  return Scaffold(
-    floatingActionButton: _AddSurgeryButton(
-      resp: resp,
-      onTap: () async {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
-          ),
-        );
-
-        _loadSurgeries(); // refresh after add/edit
-      },
-    ),
-    body: _isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : _surgeries.isEmpty
-            ? Center(
-                child: Text(
-                  LocaleHelper.tr("no_surgeries_found"),
-                ),
-              )
-            : ListView.builder(
-                padding: EdgeInsets.all(resp.w(16)),
-                itemCount: _surgeries.length,
-                itemBuilder: (context, index) {
-                  final surgery = _surgeries[index];
-
-                  return SurgeryCardWidget(
-                    surgery: surgery,
-                    resp: resp,
-                    onUpdated: _loadSurgeries,
-                  );
-                },
+    return Directionality(
+      textDirection: LocaleHelper.getTextDirection(),
+      child: Scaffold(
+        floatingActionButton: _AddSurgeryButton(
+          resp: resp,
+          onTap: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
               ),
-  );
-}
+            );
 
+            _loadSurgeries();
+          },
+        ),
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        resp.w(16), resp.h(4), resp.w(16), resp.h(12)),
+                    child: Container(
+                      height: resp.h(42),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(resp.w(12)),
+                        border: Border.all(color: Colors.grey.shade400),
+                      ),
+                      child: Center(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: _search,
+                          decoration: InputDecoration(
+                            hintText: LocaleHelper.tr("searchByName"),
+                            prefixIcon:
+                                Icon(Icons.search, size: resp.sp(20)),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                                vertical: resp.h(10),
+                                horizontal: resp.w(10)),
+                          ),
+                          style: TextStyle(fontSize: resp.sp(12)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: _filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              LocaleHelper.tr("no_surgeries_found"),
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: resp.sp(14),
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            padding: EdgeInsets.only(bottom: resp.h(16)),
+                            itemCount: _filtered.length,
+                            itemBuilder: (context, index) {
+                              final surgery = _filtered[index];
 
-
-  // Widget build(BuildContext context) {
-  //   super.build(context);
-  //   resp = Responsive(context);
-
-  //   return Scaffold(
-  //     floatingActionButton: _AddSurgeryButton(
-  //       resp: resp,
-  //       onTap: () async {
-  //         await Navigator.push(
-  //           context,
-  //           MaterialPageRoute(
-  //             builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
-  //           ),
-  //         );
-
-  //         _loadSurgeries(); // refresh after add/edit
-  //       },
-  //     ),
-  //     body: _isLoading
-  //         ? const Center(child: CircularProgressIndicator())
-  //         : _surgeries.isEmpty
-  //               ?const Center(
-  //               LocaleHelper.tr("no_surgeries_found"),
-  //               )
-  //             : ListView.builder(
-  //                 padding: EdgeInsets.all(resp.w(16)),
-  //                 itemCount: _surgeries.length,
-  //                 itemBuilder: (context, index) {
-  //                   final surgery = _surgeries[index];
-
-  //                   return SurgeryCardWidget(
-  //                     surgery: surgery,
-  //                     resp: resp,
-  //                     onUpdated: _loadSurgeries,
-  //                   );
-  //                 },
-  //               ),
-  //   );
-  // }
+                              return SurgeryCardWidget(
+  key: ValueKey(surgery.id),
+  surgery: surgery,
+  resp: resp,
+  onUpdated: _loadSurgeries,
+);
+                            },
+                          ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -179,156 +214,6 @@ class _AddSurgeryButton extends StatelessWidget {
 
 
 
-// import 'package:flutter/material.dart';
-// import 'package:ehr_app/core/services/patient/surgeries_service.dart';
-// import 'package:ehr_app/core/models/surgery_model.dart';
-// import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/widgets/surgery_card_widget.dart';
-// import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/pages/add_surgery_page.dart';
-// import 'package:ehr_app/core/design_system/responsive_helper.dart';
-
-// class DoctorSurgeriesPage extends StatefulWidget {
-//   final String doctorId;
-//   const DoctorSurgeriesPage({super.key, required this.doctorId});
-
-//   @override
-//   State<DoctorSurgeriesPage> createState() => _DoctorSurgeriesPageState();
-// }
-
-// class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage> {
-//   final DoctorSurgeriesService _service = DoctorSurgeriesService();
-//   List<SurgeryModel> _surgeries = [];
-//   bool _isLoading = true;
-//   late Responsive resp;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _loadSurgeries();
-//   }
-
-//   Future<void> _loadSurgeries() async {
-//     setState(() => _isLoading = true);
-//     final data = await _service.getSurgeriesByDoctorId(widget.doctorId);
-//     setState(() {
-//       _surgeries = data.reversed.toList();
-//       _isLoading = false;
-//     });
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     resp = Responsive(context);
-
-//     return Scaffold(
-//       floatingActionButton: FloatingActionButton(
-//         onPressed: () async {
-//           await Navigator.push(
-//             context,
-//             MaterialPageRoute(
-//               builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
-//             ),
-//           );
-//           _loadSurgeries();
-//         },
-//         child: const Icon(Icons.add),
-//       ),
-//       body: _isLoading
-//           ? const Center(child: CircularProgressIndicator())
-//           : ListView.builder(
-//               padding: EdgeInsets.all(resp.w(16)),
-//               itemCount: _surgeries.length,
-//               itemBuilder: (context, index) {
-//                 final surgery = _surgeries[index];
-//                 return SurgeryCardWidget(
-//                   surgery: surgery,
-//                   resp: resp,
-//                   onUpdated: _loadSurgeries,
-//                 );
-//               },
-//             ),
-//     );
-//   }
-// }
 
 
 
-
-
-
-
-
-
-
-
-
-
-// import 'package:ehr_app/core/models/surgery_model.dart';
-// import 'package:ehr_app/core/services/patient/surgeries_service.dart';
-// import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/widgets/surgery_card_widget.dart';
-// import 'package:flutter/material.dart';
-// import 'package:ehr_app/core/design_system/responsive_helper.dart';
-// import 'add_surgery_page.dart';
-
-// class DoctorSurgeriesPage extends StatefulWidget {
-//   final String doctorId;
-//   const DoctorSurgeriesPage({super.key, required this.doctorId});
-
-//   @override
-//   State<DoctorSurgeriesPage> createState() => _DoctorSurgeriesPageState();
-// }
-
-// class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage> {
-//   final DoctorSurgeriesService _service = DoctorSurgeriesService();
-//   List<SurgeryModel> _surgeries = [];
-//   bool _isLoading = true;
-
-//   late Responsive resp;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _loadSurgeries();
-//   }
-
-//   Future<void> _loadSurgeries() async {
-//     setState(() => _isLoading = true);
-//     final data = await _service.getSurgeriesByDoctorId(widget.doctorId);
-//     setState(() {
-//       _surgeries = data.reversed.toList();
-//       _isLoading = false;
-//     });
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     resp = Responsive(context);
-
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: Text("Surgeries", style: TextStyle(fontSize: resp.sp(20))),
-//       ),
-//       floatingActionButton: FloatingActionButton(
-//         onPressed: () async {
-//           await Navigator.push(
-//             context,
-//             MaterialPageRoute(
-//               builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
-//             ),
-//           );
-//           _loadSurgeries();
-//         },
-//         child: Icon(Icons.add),
-//       ),
-//       body: _isLoading
-//           ? Center(child: CircularProgressIndicator())
-//           : ListView.builder(
-//               padding: EdgeInsets.all(resp.w(16)),
-//               itemCount: _surgeries.length,
-//               itemBuilder: (context, index) {
-//                 final surgery = _surgeries[index];
-//                 return SurgeryCardWidget(surgery: surgery, resp: resp);
-//               },
-//             ),
-//     );
-//   }
-// }

@@ -17,7 +17,6 @@ class AuthService {
 
     await Future.delayed(const Duration(milliseconds: 400));
 
-    /// ================= DOCTOR =================
     if (role == UserRole.doctor) {
       final List<DoctorModel> doctors =
           FakeDoctorsService.getAllDoctors();
@@ -31,7 +30,6 @@ class AuthService {
       }
     }
 
-    /// ================= PATIENT =================
     if (role == UserRole.patient) {
       final List<PatientModel> patients =
           FakePatientsService.getAllPatients();
@@ -45,7 +43,6 @@ class AuthService {
       }
     }
 
-    /// ================= ADMIN (لسه Map) =================
     if (role == UserRole.admin) {
       final admin = FakeAdminsService.getFirstAdmin();
 

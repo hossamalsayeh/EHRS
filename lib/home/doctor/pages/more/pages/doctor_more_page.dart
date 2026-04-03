@@ -1,6 +1,7 @@
 
 import 'dart:io';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/home/doctor/pages/search/pages/search/widgets/patient_search_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/session/auth_session.dart';
 import 'package:ehr_app/home/doctor/pages/profile/pages/doctor_profile_page.dart';
@@ -106,22 +107,51 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
                       resp: resp,
                     ),
 
+
+
+
                     DoctorMoreItem(
-                      icon: Icons.logout,
-                      title: LocaleHelper.tr('logout'),
-                      color: Colors.red,
-                      onTap: () async {
-                        await AuthSession.logout();
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const FirstScreen(),
-                          ),
-                          (route) => false,
-                        );
-                      },
-                      resp: resp,
-                    ),
+  icon: Icons.logout,
+  title: LocaleHelper.tr('logout'),
+  color: Colors.red,
+  onTap: () async {
+    SessionSearch().clear();
+
+    await AuthSession.logout();
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const FirstScreen(),
+      ),
+      (route) => false,
+    );
+  },
+  resp: resp,
+),
+
+
+
+
+
+
+
+                    // DoctorMoreItem(
+                    //   icon: Icons.logout,
+                    //   title: LocaleHelper.tr('logout'),
+                    //   color: Colors.red,
+                    //   onTap: () async {
+                    //     await AuthSession.logout();
+                    //     Navigator.pushAndRemoveUntil(
+                    //       context,
+                    //       MaterialPageRoute(
+                    //         builder: (_) => const FirstScreen(),
+                    //       ),
+                    //       (route) => false,
+                    //     );
+                    //   },
+                    //   resp: resp,
+                    // ),
                   ],
                 ),
               ),

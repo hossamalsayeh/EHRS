@@ -46,7 +46,6 @@ class PatientRecordsSection extends StatelessWidget {
 
           SizedBox(height: r.h(12)),
 
-          /// CONTENT
           if (records.isEmpty)
             _emptyState(r)
           else
@@ -65,7 +64,6 @@ class PatientRecordsSection extends StatelessWidget {
     );
   }
 
-  /// 🚫 EMPTY STATE
   Widget _emptyState(Responsive r) {
     return Container(
       width: double.infinity,
@@ -95,49 +93,3 @@ class PatientRecordsSection extends StatelessWidget {
 
 
 
-
-
-
-
-// import 'package:ehr_app/utils/locale_helper.dart';
-// import 'package:flutter/material.dart';
-// import 'package:ehr_app/core/models/medical_record_model.dart';
-// import 'package:ehr_app/core/design_system/responsive_helper.dart';
-// import 'medical_record_card.dart';
-
-// class PatientRecordsSection extends StatelessWidget {
-//   final List<MedicalRecordModel> records;
-
-//   const PatientRecordsSection({
-//     super.key,
-//     required this.records,
-//   });
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final r = Responsive(context);
-
-//     if (records.isEmpty) {
-//       return Padding(
-//         padding: EdgeInsets.all(r.w(16)),
-//         child: Center(
-//          child: Text(
-//   LocaleHelper.tr("noMedicalRecordsFound"),
-//   style: TextStyle(fontSize: r.sp(14)),
-// ),
-//         ),
-//       );
-//     }
-
-//     return Column(
-//       children: records
-//           .map(
-//             (record) => MedicalRecordCard(
-//               record: record,
-//               responsive: r,
-//             ),
-//           )
-//           .toList(),
-//     );
-//   }
-// }

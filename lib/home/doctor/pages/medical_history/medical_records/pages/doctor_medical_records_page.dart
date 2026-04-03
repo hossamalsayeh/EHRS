@@ -70,18 +70,14 @@ class _DoctorMedicalRecordsPageState
 
 
 
+
+
 void _search(String query) {
   final filtered = _records.where((r) {
     final patient = FakePatientsService.getPatientById(r.patientId);
     if (patient == null) return false;
 
-    final nameMatches =
-        patient.name.toLowerCase().contains(query.toLowerCase());
-
-    final idMatches =
-        patient.id.contains(query);
-
-    return nameMatches || idMatches;
+    return patient.name.toLowerCase().contains(query.toLowerCase());
   }).toList();
 
   setState(() {
@@ -92,6 +88,7 @@ void _search(String query) {
     _scrollController.jumpTo(0);
   }
 }
+
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +130,7 @@ void _search(String query) {
                           controller: _searchController,
                           onChanged: _search,
                           decoration: InputDecoration(
-                            hintText: LocaleHelper.tr("searchByNameOrId"),
+                            hintText: LocaleHelper.tr("searchByName"),
                             prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(
