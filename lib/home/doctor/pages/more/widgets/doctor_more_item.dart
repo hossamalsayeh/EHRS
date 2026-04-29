@@ -1,3 +1,4 @@
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -46,7 +47,7 @@ class _DoctorMoreItemState extends State<DoctorMoreItem> {
           borderRadius: BorderRadius.circular(r.w(14)),
         ),
         child: ListTile(
-          leading: Icon(widget.icon, color: widget.color ?? Colors.blue),
+          leading: Icon(widget.icon, color: widget.color ?? AppTheme.primaryColor),
           title: Text(
             widget.title,
             style: TextStyle(
@@ -62,10 +63,4 @@ class _DoctorMoreItemState extends State<DoctorMoreItem> {
     );
   }
 }
-
-
-
-
-
-
 

@@ -1,4 +1,5 @@
 
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -77,12 +78,12 @@ class UpcomingAppointmentCard extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(r.w(8)),
             decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.1),
+              color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(r.w(10)),
             ),
             child: Icon(
               Icons.calendar_month,
-              color: Colors.blue,
+              color: AppTheme.primaryColor,
               size: r.w(20),
             ),
           ),
@@ -119,13 +120,13 @@ class UpcomingAppointmentCard extends StatelessWidget {
                 vertical: r.h(4),
               ),
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.12),
+                color: AppTheme.primaryColor.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(r.w(10)),
               ),
               child: Text(
                 LocaleHelper.tr('view_all_appointments'),
                 style: TextStyle(
-                  color: Colors.blue,
+                  color: AppTheme.primaryColor,
                   fontWeight: FontWeight.w600,
                   fontSize: r.sp(10),
                 ),
@@ -137,13 +138,4 @@ class UpcomingAppointmentCard extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
 

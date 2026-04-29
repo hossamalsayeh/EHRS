@@ -3,102 +3,181 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ehr_app/core/models/surgery_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
-
+import 'package:ehr_app/core/constants/app_lookup_tables.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
+ 
 class SurgeryCard extends StatelessWidget {
   final SurgeryModel surgery;
   final Responsive responsive;
-
+ 
   const SurgeryCard({
     super.key,
     required this.surgery,
     required this.responsive,
   });
-
-  String _format(DateTime d) => DateFormat('yMMMd').format(d);
-
-  String _getDoctorName(String id) {
-    final doctor = FakeDoctorsService.getDoctorById(id);
-    return doctor?.name ?? "Unknown Doctor";
-  }
-
+ 
   @override
   Widget build(BuildContext context) {
     final r = responsive;
-
-    return Container(
-      margin: EdgeInsets.symmetric(
-        horizontal: r.w(2),
-        vertical: r.h(4),
-      ),
-      padding: EdgeInsets.all(r.w(16)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(r.w(18)),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 8,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _getDoctorName(surgery.doctorId),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: r.sp(14),
+    final primaryColor = Theme.of(context).primaryColor;
+ 
+    final bool hasDoctorImage = surgery.doctorImage != null &&
+        surgery.doctorImage!.isNotEmpty &&
+        surgery.doctorImage!.startsWith('http');
+ 
+    final String doctorSpecialty = surgery.doctorSpecialization ?? '';
+ 
+    return ValueListenableBuilder<String>(
+      valueListenable: LocaleHelper.languageNotifier,
+      builder: (context, _, __) {
+        return Directionality(
+          textDirection: LocaleHelper.getTextDirection(),
+          child: Container(
+            margin: EdgeInsets.only(bottom: r.h(10)),
+            padding: EdgeInsets.all(r.w(14)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(r.w(20)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: r.sp(20),
+                      backgroundColor: primaryColor.withOpacity(0.1),
+                      backgroundImage: hasDoctorImage
+                          ? NetworkImage(surgery.doctorImage!)
+                              as ImageProvider
+                          : const AssetImage('images/doctor_avatar.png'),
+                      onBackgroundImageError:
+                          hasDoctorImage ? (_, __) {} : null,
+                    ),
+                    SizedBox(width: r.w(10)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          surgery.doctorName ?? 'Unknown Doctor',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: r.sp(14),
+                            color: const Color(0xFF1A1A2E),
+                          ),
+                        ),
+                        if (doctorSpecialty.isNotEmpty)
+                          Text(
+                            LocaleHelper.translateLookup(
+                              doctorSpecialty,
+                              AppLookupTables.specialties,
+                            ),
+                            style: TextStyle(
+                              fontSize: r.sp(11),
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+ 
+                SizedBox(height: r.h(12)),
+                Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Colors.grey.shade100),
+                SizedBox(height: r.h(12)),
+ 
+                _sectionTitle(r, surgery.surgeryType, primaryColor),
+                SizedBox(height: r.h(6)),
+ 
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: r.w(8), vertical: r.h(4)),
+                  decoration: BoxDecoration(
+                    color: primaryColor.withOpacity(0.07),
+                    border: Border.all(
+                        color: primaryColor.withOpacity(0.18)),
+                    borderRadius: BorderRadius.circular(r.w(8)),
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.calendar_today_outlined,
+                          size: r.sp(11), color: primaryColor),
+                      SizedBox(width: r.w(4)),
+                      Text(
+                        DateFormat('dd/MM/yyyy').format(surgery.date),
+                        style: TextStyle(
+                            fontSize: r.sp(11),
+                            fontWeight: FontWeight.w600,
+                            color: primaryColor),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-
-              SizedBox(width: r.w(8)),
-
-              Text(
-                _format(surgery.date),
-                style: TextStyle(
-                  fontSize: r.sp(10),
-                  color: Colors.grey,
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: r.h(12)),
-
-          Text(
-            surgery.surgeryType,
-            style: TextStyle(
-              fontSize: r.sp(14),
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).primaryColor,
+ 
+                if (surgery.notes.isNotEmpty) ...[
+                  SizedBox(height: r.h(10)),
+                  _contentBox(r, surgery.notes, primaryColor),
+                ],
+              ],
             ),
           ),
-
-          SizedBox(height: r.h(8)),
-
-          Text(
-            surgery.notes,
+        );
+      },
+    );
+  }
+ 
+  Widget _sectionTitle(Responsive r, String title, Color primaryColor) {
+    return Row(
+      children: [
+        Container(
+          width: r.w(3),
+          height: r.h(16),
+          decoration: BoxDecoration(
+            color: primaryColor,
+            borderRadius: BorderRadius.circular(r.w(2)),
+          ),
+        ),
+        SizedBox(width: r.w(8)),
+        Expanded(
+          child: Text(
+            title,
             style: TextStyle(
               fontSize: r.sp(13),
-              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w700,
+              color: primaryColor,
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+ 
+  Widget _contentBox(Responsive r, String text, Color primaryColor) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(r.w(12)),
+      decoration: BoxDecoration(
+        color: primaryColor.withOpacity(0.04),
+        borderRadius: BorderRadius.circular(r.w(12)),
+        border: Border.all(color: primaryColor.withOpacity(0.08)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+            fontSize: r.sp(12), color: const Color(0xFF333333)),
       ),
     );
   }
 }
-
-
-
-
-
 

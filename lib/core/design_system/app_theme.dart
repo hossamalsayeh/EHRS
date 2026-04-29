@@ -19,7 +19,6 @@ class AppTheme {
       elevation: 0,
     ),
 
-    // Buttons
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: primaryColor,

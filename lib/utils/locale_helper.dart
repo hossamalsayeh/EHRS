@@ -1,6 +1,3 @@
-
-
-
 import 'package:flutter/material.dart';
 
 class LocaleHelper {
@@ -40,6 +37,27 @@ class LocaleHelper {
     return isRTL() ? Alignment.centerRight : Alignment.centerLeft;
   }
 
+  static String mapApiError(Map<String, dynamic>? data) {
+    if (data == null) return tr('error');
+
+    final error = (data['error'] ?? '').toString().toLowerCase();
+    final message = (data['message'] ?? '').toString().toLowerCase();
+
+    if (error.contains('too many') || message.contains('rate limit')) {
+      return tr('tooManyAttempts');
+    }
+
+    if (message.contains('invalid')) {
+      return tr('invalidCredentials');
+    }
+
+    if (message.contains('not found')) {
+      return tr('emailNotFoundlogin');
+    }
+
+    return tr('error');
+  }
+
   static Map<String, Map<String, String>> translations = {
     'ar': {
       'chooseLanguage': 'أختر اللغة',
@@ -64,7 +82,6 @@ class LocaleHelper {
       'forgotPassword': 'هل نسيت كلمة السر؟',
       'createNewAccount': 'إنشاء حساب جديد',
       'fillAllFields': 'من فضلك املأ كل البيانات',
-      'loginError': 'بيانات الدخول غير صحيحة',
       'loginSuccess': 'تم تسجيل الدخول بنجاح',
 
       'register': 'إنشاء حساب',
@@ -93,7 +110,6 @@ class LocaleHelper {
       'enterEmail': 'من فضلك أدخل البريد الإلكتروني',
       'enterCode': 'من فضلك أدخل كود التحقق',
       'completeFields': 'من فضلك أكمل كل الحقول',
-      'invalidCode': 'كود التحقق غير صحيح',
       'codeSent': 'تم إرسال كود التحقق',
       'passwordChanged': 'تم تغيير كلمة السر',
 
@@ -108,7 +124,6 @@ class LocaleHelper {
       'resetPasswordTitle': 'تغيير كلمة السر',
 
       'success': 'نجاح',
-      'error': 'خطأ',
       'warning': 'تحذير',
       'loading': 'جاري التحميل...',
       'tryAgain': 'حاول مرة أخرى',
@@ -362,45 +377,65 @@ class LocaleHelper {
           "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل وتشمل حرف كبير وحرف صغير ورقم ورمز",
       "nationalIdMustBe14Digits": "الرقم القومي يجب أن يكون 14 رقمًا",
       'noResultsFound': 'لا توجد نتائج',
-'searchSpecialty': 'ابحث عن التخصص',
+      'searchSpecialty': 'ابحث عن التخصص',
 
-"chooseGovernorate": "اختر المحافظة",
-"doctorNotFound": "لم يتم العثور على الطبيب",
-"please_select_specialty_first": "يرجى اختيار التخصص أولاً",
-"licenseAlreadyUsed": "تم استخدام الرخصة الطبية من قبل",
-"nationalIdExists": "الرقم القومي مسجل بالفعل",
-"doctor_not_found": "لم يتم العثور علي الطبيب",
-"patient_not_found": "المريض غير موجود",
-"medicalRecordDetails": "تفاصيل السجل الطبي",
-  "enterPatientId": "الرجاء إدخال رقم المريض",  
-  "addRecordButton": "+ إضافة سجل",
-"enterAtLeastOneOtherField": "الرجاء إدخال حقل واحد على الأقل من باقي البيانات",
+      "chooseGovernorate": "اختر المحافظة",
+      "doctorNotFound": "لم يتم العثور على الطبيب",
+      "please_select_specialty_first": "يرجى اختيار التخصص أولاً",
+      "licenseAlreadyUsed": "تم استخدام الرخصة الطبية من قبل",
+      "nationalIdExists": "الرقم القومي مسجل بالفعل",
+      "doctor_not_found": "لم يتم العثور علي الطبيب",
+      "patient_not_found": "المريض غير موجود",
+      "medicalRecordDetails": "تفاصيل السجل الطبي",
+      "enterPatientId": "الرجاء إدخال رقم المريض",
+      "addRecordButton": "+ إضافة سجل",
+      "enterAtLeastOneOtherField":
+          "الرجاء إدخال حقل واحد على الأقل من باقي البيانات",
 
-  "appointmentCanceled": "هذا الحجز تم إلغاؤه",
-  "appointmentDoesNotMatchPatient": "رقم الحجز لا يطابق المريض",
-  "appointmentNotFound": "رقم الحجز غير موجود",
-  "enterAppointmentId": "الرجاء إدخال رقم الحجز",
-  "surgery_type": "نوع العملية",
-  "edit_surgery": "تعديل العملية",
-  "select_surgery_date": "اختر تاريخ العملية",
-  "complete_all_fields": "أكمل جميع الحقول",
-  "addSurgeryButton": "إضافة عملية +",
-    'records': 'السجلات',
-"search_patient": "بحث عن مريض",
-"noMedicalRecordsFound": "لا توجد سجلات طبية",
-"enter_national_id": "أدخل الرقم القومي",
-"surgery": "العمليات الجراحية",
-"no_surgeries_found": "لا توجد عمليات",
-"no_chronic_diseases": "لا يوجد أمراض مزمنة",
-"ssn_must_be_14_digits": "الرقم القومي يجب أن يكون 14 رقم",
-  "no_medical_records_found": "لا توجد سجلات طبية",
-  "no_surgeries": "لا توجد عمليات",
+      "appointmentCanceled": "هذا الحجز تم إلغاؤه",
+      "appointmentDoesNotMatchPatient": "رقم الحجز لا يطابق المريض",
+      "appointmentNotFound": "رقم الحجز غير موجود",
+      "enterAppointmentId": "الرجاء إدخال رقم الحجز",
+      "surgery_type": "نوع العملية",
+      "edit_surgery": "تعديل العملية",
+      "select_surgery_date": "اختر تاريخ العملية",
+      "complete_all_fields": "أكمل جميع الحقول",
+      "addSurgeryButton": "إضافة عملية +",
+      'records': 'السجلات',
+      "search_patient": "بحث عن مريض",
+      "noMedicalRecordsFound": "لا توجد سجلات طبية",
+      "enter_national_id": "أدخل الرقم القومي",
+      "surgery": "العمليات الجراحية",
+      "no_surgeries_found": "لا توجد عمليات",
+      "no_chronic_diseases": "لا يوجد أمراض مزمنة",
+      "ssn_must_be_14_digits": "الرقم القومي يجب أن يكون 14 رقم",
+      "no_medical_records_found": "لا توجد سجلات طبية",
+      "no_surgeries": "لا توجد عمليات",
       "no_recent_visits": "لا توجد زيارات حديثة",
-        "searchByName": "البحث بالاسم",
+      "searchByName": "البحث بالاسم",
 
+      'tooManyAttempts': 'تم إدخال كلمة المرور خطأ عدة مرات، حاول بعد 60 ثانية',
+      'emailNotFoundlogin': 'البريد الإلكتروني غير موجود',
+      'errorlogin': 'حدث خطأ غير متوقع',
+      'invalidCredentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+      'error': 'حدث خطأ غير متوقع',
+      'invalidCode': 'كود التحقق غير صحيح',
+      'resetFailed': 'فشل في إعادة تعيين كلمة المرور',
+      'loginError': 'حدث خطأ أثناء تسجيل الدخول',
+      'badRequest': 'بيانات غير صحيحة أو غير مكتملة',
+      'unauthorized': 'غير مصرح لك',
+      'notFound': 'غير موجود',
+      'serverError': 'خطأ في السيرفر',
 
+      'appointmentMismatch': 'الموعد لا يتطابق مع المريض',
 
+      'operationNotAllowed': 'رقم المريض أو الموعد غير صحيح',
 
+      'invalidData': 'بيانات غير صحيحة أو ناقصة',
+      'invalidPatient': 'خطأ في بيانات المريض',
+      'currentPassword': 'كلمة المرور الحالية',
+      'weakPasswordHint':
+          'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير ورقم',
     },
     'en': {
       'chooseLanguage': 'Choose Language',
@@ -427,7 +462,6 @@ class LocaleHelper {
       'forgotPassword': 'Forgot Password?',
       'createNewAccount': 'Create New Account',
       'fillAllFields': 'Please fill all fields',
-      'loginError': 'Invalid login credentials',
       'loginSuccess': 'Login successful',
 
       'register': 'Register',
@@ -456,7 +490,6 @@ class LocaleHelper {
       'enterEmail': 'Please enter email address',
       'enterCode': 'Please enter verification code',
       'completeFields': 'Please complete all fields',
-      'invalidCode': 'Invalid verification code',
       'codeSent': 'Verification code sent',
       'passwordChanged': 'Password changed successfully',
 
@@ -471,7 +504,6 @@ class LocaleHelper {
       'resetPasswordTitle': 'Reset Password',
 
       'success': 'Success',
-      'error': 'Error',
       'warning': 'Warning',
       'loading': 'Loading...',
       'tryAgain': 'Try Again',
@@ -727,62 +759,75 @@ class LocaleHelper {
           "Password must contain at least 8 characters including uppercase, lowercase, number, and symbol",
       "nationalIdMustBe14Digits": "National ID must be 14 digits",
       'noResultsFound': 'No results found',
-'searchSpecialty': 'Search specialty',
-"chooseGovernorate": "Choose Governorate",
-"doctorNotFound": "Doctor Not Found",
-"please_select_specialty_first": "Please select specialty first",
-"licenseAlreadyUsed": "Medical license already used",
-"nationalIdExists": "National ID already registered",
-"doctor_not_found": "Doctor not found",
-"patient_not_found": "Patient not found",
-"medicalRecordDetails": "Medical Record Details",
-  "enterPatientId": "Please enter patient ID",
-  
-  "enterAtLeastOneOtherField": "Please enter at least one other field",
-  "addRecordButton": "+ Add Record",
-  "enterAtLeastOneOtherField_en": "Please enter at least one other field",
-  
-  "appointmentCanceled": "This appointment has been canceled",
-  "appointmentDoesNotMatchPatient": "Appointment ID does not match the patient",
-  "appointmentNotFound": "Appointment ID not found",
-  "enterAppointmentId": "Please enter the appointment ID",
-  "surgery_type": "Surgery Type",
-  "edit_surgery": "Edit Surgery",
-  "select_surgery_date": "Select Surgery Date",
-  "complete_all_fields": "Complete All Fields",
-  "addSurgeryButton": "Add Surgery +",
-  'records': 'Records',
-  "noMedicalRecordsFound": "No medical records found",
+      'searchSpecialty': 'Search specialty',
+      "chooseGovernorate": "Choose Governorate",
+      "doctorNotFound": "Doctor Not Found",
+      "please_select_specialty_first": "Please select specialty first",
+      "licenseAlreadyUsed": "Medical license already used",
+      "nationalIdExists": "National ID already registered",
+      "doctor_not_found": "Doctor not found",
+      "patient_not_found": "Patient not found",
+      "medicalRecordDetails": "Medical Record Details",
+      "enterPatientId": "Please enter patient ID",
 
-"search_patient": "Search Patient",
-"enter_national_id": "Enter National ID", 
-"surgery": "Surgery",
-"no_surgeries_found": "No surgeries found",
-"no_chronic_diseases": "No chronic diseases",
-"ssn_must_be_14_digits": "SSN must be 14 digits",
-  "no_medical_records_found": "No medical records found",
-    "no_surgeries": "No surgeries",
-    "no_recent_visits": "No recent visits",
+      "enterAtLeastOneOtherField": "Please enter at least one other field",
+      "addRecordButton": "+ Add Record",
+      "enterAtLeastOneOtherField_en": "Please enter at least one other field",
+
+      "appointmentCanceled": "This appointment has been canceled",
+      "appointmentDoesNotMatchPatient":
+          "Appointment ID does not match the patient",
+      "appointmentNotFound": "Appointment ID not found",
+      "enterAppointmentId": "Please enter the appointment ID",
+      "surgery_type": "Surgery Type",
+      "edit_surgery": "Edit Surgery",
+      "select_surgery_date": "Select Surgery Date",
+      "complete_all_fields": "Complete All Fields",
+      "addSurgeryButton": "Add Surgery +",
+      'records': 'Records',
+      "noMedicalRecordsFound": "No medical records found",
+
+      "search_patient": "Search Patient",
+      "enter_national_id": "Enter National ID",
+      "surgery": "Surgery",
+      "no_surgeries_found": "No surgeries found",
+      "no_chronic_diseases": "No chronic diseases",
+      "ssn_must_be_14_digits": "SSN must be 14 digits",
+      "no_medical_records_found": "No medical records found",
+      "no_surgeries": "No surgeries",
+      "no_recent_visits": "No recent visits",
       "searchByName": "Search by name",
-
+      'invalidCredentials': 'Invalid email or password',
+      'error': 'Unexpected error occurred',
+      'invalidCode': 'Invalid verification code',
+      'resetFailed': 'Password reset failed',
+      'loginError': 'Login error occurred',
+      'tooManyAttempts': 'Too many attempts. Please try again later',
+      'badRequest': 'Invalid or incomplete data',
+      'unauthorized': 'Unauthorized access',
+      'notFound': 'Not found',
+      'serverError': 'Server error',
+      'appointmentMismatch': 'Appointment does not match patient',
+      'operationNotAllowed': 'Invalid patient or appointment ID',
+      'invalidData': 'Invalid data',
+      'invalidPatient': 'Patient data error',
+      'currentPassword': 'Current Password',
+      'weakPasswordHint':
+          'Password must be at least 8 characters and contain an uppercase letter and a number',
     },
   };
 
+  static String translateLookup(
+    String value,
+    Map<String, Map<String, String>> table,
+  ) {
+    final entry = table.entries.firstWhere(
+      (e) => e.value['en'] == value || e.value['ar'] == value,
+      orElse: () => MapEntry('', {'en': value, 'ar': value}),
+    );
 
-static String translateLookup(
-  String value,
-  Map<String, Map<String, String>> table,
-) {
-  final entry = table.entries.firstWhere(
-    (e) => e.value['en'] == value || e.value['ar'] == value,
-    orElse: () => MapEntry('', {'en': value, 'ar': value}),
-  );
-
-  return isRTL() ? entry.value['ar']! : entry.value['en']!;
-}
-
-
-
+    return isRTL() ? entry.value['ar']! : entry.value['en']!;
+  }
 
   static String tr(String key) {
     return translations[_currentLanguage]?[key] ?? key;

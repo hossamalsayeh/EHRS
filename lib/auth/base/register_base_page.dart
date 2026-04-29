@@ -1,9 +1,16 @@
 
-import 'package:ehr_app/core/design_system/responsive_helper.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/core/session/auth_session.dart';
+import 'package:ehr_app/cubits/auth/auth_cubit.dart';
+import 'package:ehr_app/cubits/auth/auth_state.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/auth/widgets/password_confirm_field.dart';
-import 'package:flutter/services.dart';
+import 'package:ehr_app/home/doctor/doctor_main_screen.dart';
+import 'package:ehr_app/home/patient/patient_main_screen.dart';
 
 class RegisterBasePage extends StatefulWidget {
   final String title;
@@ -12,13 +19,11 @@ class RegisterBasePage extends StatefulWidget {
   final Widget? extraSection;
   final int extraLength;
   final String extraErrorKey;
+  final UserRole role;
 
-  final Future<void> Function({
-    required String name,
-    required String email,
-    required String password,
-    required String extra,
-  }) onSubmit;
+  final String Function()? getGender;
+  final DateTime? Function()? getBirthDate;
+  final String Function()? getSpecialization;
 
   const RegisterBasePage({
     super.key,
@@ -27,8 +32,11 @@ class RegisterBasePage extends StatefulWidget {
     required this.extraController,
     required this.extraLength,
     required this.extraErrorKey,
-    required this.onSubmit,
+    required this.role,
     this.extraSection,
+    this.getGender,
+    this.getBirthDate,
+    this.getSpecialization,
   });
 
   @override
@@ -42,18 +50,101 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
-  bool isLoading = false;
-
   String? emailError;
   String? extraError;
   String? passwordError;
+
+
+
+
+
+OverlayEntry? _errorOverlay;
+
+void _removeError() {
+  _errorOverlay?.remove();
+  _errorOverlay = null;
+}
+
+void _showTopError(String text) {
+  _removeError();
+
+  final overlay = Overlay.of(context);
+
+  _errorOverlay = OverlayEntry(
+    builder: (context) {
+      final isArabic = LocaleHelper.currentLanguage == 'ar';
+      final textDirection =
+          isArabic ? TextDirection.rtl : TextDirection.ltr;
+
+      return Positioned(
+        top: MediaQuery.of(context).padding.top + 12,
+        left: 16,
+        right: 16,
+        child: Directionality(
+          textDirection: textDirection, 
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xff1C1C1E),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  )
+                ],
+              ),
+              child: Row(
+                textDirection: textDirection, 
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Color(0xffFF4D4F),
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      textAlign: isArabic
+                          ? TextAlign.right
+                          : TextAlign.left, 
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  overlay.insert(_errorOverlay!);
+
+  Future.delayed(const Duration(seconds: 3), () {
+    _removeError();
+  });
+}
+
 
   InputDecoration fieldDecoration(String hint, Responsive responsive) {
     return InputDecoration(
       hintText: hint,
       isDense: true,
       contentPadding: EdgeInsets.symmetric(
-          horizontal: responsive.w(14), vertical: responsive.h(18)),
+        horizontal: responsive.w(14),
+        vertical: responsive.h(18),
+      ),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
@@ -99,7 +190,9 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
     return regex.hasMatch(password);
   }
 
-  Future<void> submit() async {
+  void submit(BuildContext context) async {
+    final cubit = context.read<AuthCubit>();
+
     final name = nameController.text.trim();
     final email = emailController.text.trim();
     final password = passwordController.text.trim();
@@ -117,165 +210,187 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
         password.isEmpty ||
         confirm.isEmpty ||
         extra.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocaleHelper.tr('completeAllFields'))),
-      );
+      _showTopError(LocaleHelper.tr('completeAllFields'));
       return;
     }
 
     if (!isValidEmail(email)) {
-      setState(() {
-        emailError = LocaleHelper.tr('invalidEmail');
-      });
+      setState(() => emailError = LocaleHelper.tr('invalidEmail'));
       return;
     }
 
     if (extra.length != widget.extraLength) {
-      setState(() {
-        extraError = LocaleHelper.tr(widget.extraErrorKey);
-      });
+      setState(() => extraError = LocaleHelper.tr(widget.extraErrorKey));
       return;
     }
 
     if (!isValidPassword(password)) {
-      setState(() {
-        passwordError = LocaleHelper.tr('weakPassword');
-      });
+      setState(() => passwordError = LocaleHelper.tr('weakPassword'));
       return;
     }
 
     if (password != confirm) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocaleHelper.tr('passwordMismatch'))),
-      );
+      _showTopError(LocaleHelper.tr('passwordMismatch'));
       return;
     }
 
-    setState(() => isLoading = true);
+    cubit.rememberMe = true;
 
-    await widget.onSubmit(
+    final gender = widget.getGender?.call() ?? 'Male';
+    final birthDate = widget.getBirthDate?.call();
+    final specialization = widget.getSpecialization?.call() ?? '';
+
+    await cubit.register(
       name: name,
       email: email,
       password: password,
-      extra: extra,
+      role: widget.role,
+      ssn: widget.role == UserRole.patient ? extra : null,
+      medicalLicense: widget.role == UserRole.doctor ? extra : null,
+      gender: gender,
+      birthDate: birthDate,
+      specialization: specialization,
     );
-
-    if (mounted) setState(() => isLoading = false);
   }
+
+void _navigateToMainPage(String userId, UserRole role) {
+  Widget page;
+  switch (role) {
+    case UserRole.patient:
+      page = PatientMainScreen(patientId: userId);
+      break;
+    case UserRole.doctor:
+      page = DoctorMainScreen(doctorId: userId);
+      break;
+  }
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (_) => page),
+    (route) => false,
+  );
+}
+
+
 
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
 
-    return Directionality(
-      textDirection: LocaleHelper.getTextDirection(),
-      child: Scaffold(
-        backgroundColor: Colors.grey[50],
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-        ),
-        body: GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-                horizontal: responsive.w(20), vertical: responsive.h(10)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(height: responsive.h(10)),
-                SizedBox(
-                  height: responsive.h(65),
-                  child: Image.asset('images/logo.jpeg', fit: BoxFit.contain),
-                ),
-                SizedBox(height: responsive.h(10)),
-                Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontSize: responsive.sp(18),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: responsive.h(20)),
-                buildField(
-                  nameController,
-                  LocaleHelper.tr('name'),
-                  responsive: responsive,
-                ),
-                SizedBox(height: responsive.h(12)),
-                buildField(
-                  widget.extraController,
-                  widget.extraFieldHint,
-                  responsive: responsive,
-                  numbersOnly: true,
-                  errorText: extraError,
-                ),
-                SizedBox(height: responsive.h(12)),
-                buildField(
-                  emailController,
-                  LocaleHelper.tr('email'),
-                  responsive: responsive,
-                  errorText: emailError,
-                ),
-                SizedBox(height: responsive.h(12)),
-                PasswordConfirmFields(
-                  passwordController: passwordController,
-                  confirmController: confirmPasswordController,
-                  responsive: responsive,
-                  passwordError: passwordError,
-                ),
-                if (widget.extraSection != null) ...[
-                  SizedBox(height: responsive.h(12)),
-                  widget.extraSection!,
-                ],
-                SizedBox(height: responsive.h(25)),
-                SizedBox(
-                  width: double.infinity,
-                  height: responsive.h(50),
-                  child: ElevatedButton(
-                    onPressed: submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(responsive.w(12)),
-                      ),
-                    ),
-                    child: isLoading
-                        ? SizedBox(
-                            height: responsive.h(18),
-                            width: responsive.h(18),
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            LocaleHelper.tr('createAccount'),
-                            style: TextStyle(
-                                fontSize: responsive.sp(14),
-                                color: Colors.white),
-                          ),
-                  ),
+    return BlocConsumer<AuthCubit, AuthState>(
+      listener: (context, state) async {
+        if (state is AuthRegisterSuccess) {
+          _showTopError("Registered Successfully");
+          _navigateToMainPage(state.userId, widget.role);
+        }
+
+        if (state is AuthDoctorPendingApproval) {
+          showDialog(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: const Text('Registration Submitted'),
+              content: const Text(
+                'Your account is pending admin approval. You will be notified when approved.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.popUntil(context, (r) => r.isFirst),
+                  child: const Text('OK'),
                 ),
               ],
             ),
+          );
+        }
+
+        if (state is AuthError) {
+          _showTopError(state.message);
+        }
+      },
+      builder: (context, state) {
+        return Directionality(
+          textDirection: LocaleHelper.getTextDirection(),
+          child: Scaffold(
+            backgroundColor: Colors.grey[50],
+            appBar: AppBar(
+              elevation: 0,
+              backgroundColor: Colors.transparent,
+            ),
+            body: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: responsive.w(20),
+                  vertical: responsive.h(10),
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(height: responsive.h(10)),
+                    SizedBox(
+                      height: responsive.h(65),
+                      child: Image.asset('images/logo.jpeg'),
+                    ),
+                    SizedBox(height: responsive.h(20)),
+
+                    buildField(nameController, LocaleHelper.tr('name'),
+                        responsive: responsive),
+
+                    SizedBox(height: responsive.h(12)),
+
+                    buildField(
+                      widget.extraController,
+                      widget.extraFieldHint,
+                      responsive: responsive,
+                      numbersOnly: true,
+                      errorText: extraError,
+                    ),
+
+                    SizedBox(height: responsive.h(12)),
+
+                    buildField(
+                      emailController,
+                      LocaleHelper.tr('email'),
+                      responsive: responsive,
+                      errorText: emailError,
+                    ),
+
+                    SizedBox(height: responsive.h(12)),
+
+                    PasswordConfirmFields(
+                      passwordController: passwordController,
+                      confirmController: confirmPasswordController,
+                      responsive: responsive,
+                      passwordError: passwordError,
+                    ),
+
+                    if (widget.extraSection != null) ...[
+                      SizedBox(height: responsive.h(12)),
+                      widget.extraSection!,
+                    ],
+
+                    SizedBox(height: responsive.h(25)),
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: responsive.h(50),
+                      child: ElevatedButton(
+                        onPressed: state is AuthLoading
+                            ? null
+                            : () => submit(context),
+                        child: state is AuthLoading
+                            ? const CircularProgressIndicator()
+                            : Text(LocaleHelper.tr('createAccount')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
 
 
 

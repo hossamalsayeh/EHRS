@@ -1,9 +1,10 @@
+
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/services/patient/notifiers/medical_records_notifier.dart';
-import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/cubits/medical_records/prescriptions_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ehr_app/utils/locale_helper.dart';
 import '../widgets/prescription_card.dart';
-import 'package:ehr_app/core/models/medical_record_model.dart';
 
 class PastPrescriptionsPage extends StatelessWidget {
   final String patientId;
@@ -13,37 +14,45 @@ class PastPrescriptionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = Responsive(context);
 
-    return ValueListenableBuilder<List<MedicalRecordModel>>(
-      valueListenable: MedicalRecordsNotifier.records,
-      builder: (_, records, __) {
-  
-        final pastRecords = records
-            .where(
-              (r) =>
-                  r.patientId == patientId &&
-                  DateTime.now().difference(r.date).inDays > 30 &&
-                  ((r.prescription != null &&
-                          r.prescription!.image.isNotEmpty) ||
-                      (r.diagnosis != null && r.diagnosis!.isNotEmpty) ||
-                      (r.treatment != null && r.treatment!.isNotEmpty) ||
-                      (r.chiefComplaint != null &&
-                          r.chiefComplaint!.isNotEmpty)),
-            )
-            .toList();
+    return BlocBuilder<PrescriptionsCubit, PrescriptionsState>(
+      builder: (context, state) {
+        if (state is PrescriptionsLoading || state is PrescriptionsInitial) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-        pastRecords.sort((a, b) => b.date.compareTo(a.date));
+        if (state is PrescriptionsError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(state.message,
+                    textAlign: TextAlign.center,
+                    style:
+                        TextStyle(color: Colors.red, fontSize: r.sp(13))),
+                SizedBox(height: r.h(12)),
+                ElevatedButton(
+                  onPressed: () =>
+                      context.read<PrescriptionsCubit>().loadAll(),
+                  child: Text(LocaleHelper.tr('retry')),
+                ),
+              ],
+            ),
+          );
+        }
 
-        if (pastRecords.isEmpty) {
+        if (state is! PrescriptionsLoaded) return const SizedBox();
+
+        final records = state.past;
+
+        if (records.isEmpty) {
           return Center(
             child: Padding(
               padding: EdgeInsets.all(r.w(16)),
               child: Text(
-                LocaleHelper.tr("noPastPrescriptions"),
+                LocaleHelper.tr('noPastPrescriptions'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: r.sp(14),
-                  color: Colors.grey.shade600,
-                ),
+                    fontSize: r.sp(14), color: Colors.grey.shade600),
               ),
             ),
           );
@@ -51,10 +60,12 @@ class PastPrescriptionsPage extends StatelessWidget {
 
         return ListView.builder(
           padding: EdgeInsets.all(r.w(16)),
-          itemCount: pastRecords.length,
-          itemBuilder: (_, i) => PrescriptionCard(record: pastRecords[i]),
+          itemCount: records.length,
+          itemBuilder: (_, i) => PrescriptionCard(record: records[i]),
         );
       },
     );
   }
 }
+
+

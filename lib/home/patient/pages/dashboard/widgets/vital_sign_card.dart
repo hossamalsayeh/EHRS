@@ -1,7 +1,24 @@
 
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/models/vital_sign_model.dart';
 import 'package:flutter/material.dart';
+
+class VitalSignModel {
+  final String title;
+  final String value;
+  final String unit;
+  final IconData icon;
+  final Color color;
+
+  const VitalSignModel({
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.icon,
+    required this.color,
+  });
+}
+
 
 class VitalSignCard extends StatelessWidget {
   final VitalSignModel vital;
@@ -62,7 +79,7 @@ class VitalSignCard extends StatelessWidget {
                     text: " ${vital.unit}",
                     style: TextStyle(
                       fontSize: responsive.sp(11),
-                      color: Colors.blue,
+                      color: AppTheme.primaryColor,
                     ),
                   ),
               ],
@@ -73,16 +90,5 @@ class VitalSignCard extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 

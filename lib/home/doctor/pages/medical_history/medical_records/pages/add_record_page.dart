@@ -1,12 +1,12 @@
 
 import 'dart:io';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/models/radiology_model.dart';
-import 'package:ehr_app/core/models/prescription_model.dart';
-import 'package:ehr_app/core/services/patient/medical_records_service.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
-import 'package:ehr_app/core/services/patient/patient_appointments_service.dart';
+import 'package:ehr_app/cubits/appointments/appointments_cubit.dart';
+import 'package:ehr_app/cubits/dashboard/doctor_dashboard_cubit.dart';
+import 'package:ehr_app/cubits/medical_records/medical_records_cubit.dart';
+import 'package:ehr_app/cubits/medical_records/medical_records_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
@@ -28,16 +28,101 @@ class _AddRecordPageState extends State<AddRecordPage> {
 
   File? _radiologyImage;
   File? _prescriptionImage;
+  bool _isSubmitting = false;
 
-  final MedicalRecordsService _service = MedicalRecordsService();
-  final PatientAppointmentsService _appointmentsService =
-      PatientAppointmentsService();
+
+
+
+
+  OverlayEntry? _overlay;
+
+void _showMessage(String text) {
+  _overlay?.remove();
+
+  final isArabic = LocaleHelper.currentLanguage == 'ar';
+  final textDirection =
+      isArabic ? TextDirection.rtl : TextDirection.ltr;
+
+  _overlay = OverlayEntry(
+    builder: (context) {
+      return Positioned(
+        top: MediaQuery.of(context).padding.top + 12,
+        left: 16,
+        right: 16,
+        child: Directionality(
+          textDirection: textDirection,
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xff1E1E1E),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  )
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    color: Color(0xffFF4D4F),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      textAlign: isArabic
+                          ? TextAlign.right
+                          : TextAlign.left,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  Overlay.of(context).insert(_overlay!);
+
+  Future.delayed(const Duration(seconds: 3), () {
+    _overlay?.remove();
+    _overlay = null;
+  });
+}
+
+
+
+
+
+
+
+
 
   late Responsive resp;
 
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    _patientId.dispose();
+    _appointmentId.dispose();
+    _chiefComplaint.dispose();
+    _diagnosis.dispose();
+    _clinicalNotes.dispose();
+    _treatment.dispose();
+    super.dispose();
   }
 
   Future<void> _pickImage(bool isRadiology) async {
@@ -53,8 +138,35 @@ class _AddRecordPageState extends State<AddRecordPage> {
     }
   }
 
-  Widget _buildInputField(String label, TextEditingController controller,
-      {int maxLines = 1, bool enabled = true}) {
+  void _submitRecord() {
+    if (_patientId.text.trim().isEmpty) {
+      _showMessage(LocaleHelper.tr("enterPatientId"));
+
+      return;
+    }
+
+    context.read<MedicalRecordsCubit>().addRecord(
+          doctorId: widget.doctorId,
+          patientId: _patientId.text.trim(),
+          appointmentId: _appointmentId.text.trim().isNotEmpty
+              ? _appointmentId.text.trim()
+              : null,
+          chiefComplaint: _chiefComplaint.text.trim(),
+          diagnosis: _diagnosis.text.trim(),
+          clinicalNotes: _clinicalNotes.text.trim(),
+          treatment: _treatment.text.trim().isNotEmpty
+              ? _treatment.text.trim()
+              : null,
+          radiologyFilePath: _radiologyImage?.path,
+          prescriptionFilePath: _prescriptionImage?.path,
+        );
+  }
+
+  Widget _buildInputField(
+    String label,
+    TextEditingController controller, {
+    int maxLines = 1,
+  }) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: (350 * resp.scaleWidth).toInt()),
@@ -62,22 +174,24 @@ class _AddRecordPageState extends State<AddRecordPage> {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-              offset: Offset(0, 20 * resp.scaleHeight * (1 - value)), child: child),
+            offset: Offset(0, 20 * resp.scaleHeight * (1 - value)),
+            child: child,
+          ),
         );
       },
       child: Container(
         margin: EdgeInsets.only(bottom: resp.h(16)),
         child: TextField(
           controller: controller,
-          enabled: enabled,
+          enabled: !_isSubmitting,
           maxLines: maxLines,
           style: TextStyle(fontSize: resp.sp(14)),
           decoration: InputDecoration(
             labelText: label,
             filled: true,
             fillColor: Colors.white,
-            contentPadding:
-                EdgeInsets.symmetric(horizontal: resp.w(12), vertical: resp.h(14)),
+            contentPadding: EdgeInsets.symmetric(
+                horizontal: resp.w(12), vertical: resp.h(14)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(resp.w(14)),
               borderSide: BorderSide.none,
@@ -96,7 +210,9 @@ class _AddRecordPageState extends State<AddRecordPage> {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-              offset: Offset(0, 20 * resp.scaleHeight * (1 - value)), child: child),
+            offset: Offset(0, 20 * resp.scaleHeight * (1 - value)),
+            child: child,
+          ),
         );
       },
       child: Container(
@@ -111,13 +227,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title,
-                style:
-                    TextStyle(fontWeight: FontWeight.bold, fontSize: resp.sp(11))),
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: resp.sp(11))),
             SizedBox(height: resp.h(10)),
             Row(
               children: [
                 ElevatedButton(
-                  onPressed: onTap,
+                  onPressed: _isSubmitting ? null : onTap,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade200,
                     foregroundColor: Colors.black87,
@@ -128,7 +244,8 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 ),
                 SizedBox(width: resp.w(12)),
                 if (image != null)
-                  Icon(Icons.check_circle, color: Colors.green, size: resp.sp(20))
+                  Icon(Icons.check_circle,
+                      color: Colors.green, size: resp.sp(20)),
               ],
             ),
           ],
@@ -137,132 +254,82 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
-
-
-
-Future<void> _submitRecord() async {
-  if (_patientId.text.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("enterPatientId"))),
-    );
-    return;
-  }
-
-  if (_appointmentId.text.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("enterAppointmentId"))),
-    );
-    return;
-  }
-
-  if (_chiefComplaint.text.isEmpty &&
-      _diagnosis.text.isEmpty &&
-      _clinicalNotes.text.isEmpty &&
-      _treatment.text.isEmpty &&
-      _radiologyImage == null &&
-      _prescriptionImage == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("enterAtLeastOneOtherField"))),
-    );
-    return;
-  }
-
-  final patient =
-      FakePatientsService.getPatientById(_patientId.text);
-
-  if (patient == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("patientNotRegistered"))),
-    );
-    return;
-  }
-
-  final appointment =
-      await _appointmentsService.getAppointmentById(_appointmentId.text);
-
-  if (appointment == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("appointmentNotFound"))),
-    );
-    return;
-  }
-
-  if (appointment.patientId != _patientId.text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content:
-            Text(LocaleHelper.tr("appointmentDoesNotMatchPatient")),
-      ),
-    );
-    return;
-  }
-
-  if (appointment.isCanceled == true) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(LocaleHelper.tr("appointmentCanceled"))),
-    );
-    return;
-  }
-
-  await _service.addRecord(
-    patientId: _patientId.text,
-    doctorId: widget.doctorId,
-    appointmentId: _appointmentId.text,
-    chiefComplaint: _chiefComplaint.text,
-    diagnosis: _diagnosis.text,
-    clinicalNotes: _clinicalNotes.text,
-    treatment: _treatment.text,
-    radiology: _radiologyImage != null
-        ? RadiologyModel(
-            image: _radiologyImage!.path,
-            report: '',
-            date: DateTime.now().toIso8601String(),
-          )
-        : null,
-    prescription: _prescriptionImage != null
-        ? PrescriptionModel(
-            image: _prescriptionImage!.path,
-            date: DateTime.now(),
-          )
-        : null,
-  );
-
-  Navigator.pop(context);
-}
-
-
-
   @override
   Widget build(BuildContext context) {
     resp = Responsive(context);
 
-    return Directionality(
-      textDirection: LocaleHelper.getTextDirection(),
-      child: Scaffold(
-        appBar: AppBar(
-          centerTitle: true,
-          title: Text(LocaleHelper.tr("addMedicalRecord"),
-              style: TextStyle(fontSize: resp.sp(20))),
-        ),
-        body: SingleChildScrollView(
-          padding: EdgeInsets.all(resp.w(16)),
-          child: Column(
-            children: [
-              _buildInputField(LocaleHelper.tr("patientId"), _patientId),
-              _buildInputField(LocaleHelper.tr("appointmentId"), _appointmentId),
-              _buildInputField(LocaleHelper.tr("chiefComplaint"), _chiefComplaint),
-              _buildInputField(LocaleHelper.tr("diagnosis"), _diagnosis),
-              _buildInputField(LocaleHelper.tr("clinicalNotes"), _clinicalNotes,
-                  maxLines: 3),
-              _buildInputField(LocaleHelper.tr("treatment"), _treatment,
-                  maxLines: 3),
-              _buildImagePicker(LocaleHelper.tr("radiologyImage"), _radiologyImage,
-                  () => _pickImage(true)),
-              _buildImagePicker(LocaleHelper.tr("prescriptionImage"),
-                  _prescriptionImage, () => _pickImage(false)),
-              SizedBox(height: resp.h(16)),
-              _AnimatedAddButton(onTap: _submitRecord, resp: resp),
-            ],
+    return BlocListener<MedicalRecordsCubit, MedicalRecordsState>(
+      listener: (context, state) async {
+        if (state is MedicalRecordAddFailure) {
+          setState(() => _isSubmitting = false);
+          _showMessage(LocaleHelper.tr(state.reason));
+ 
+        }
+
+        if (state is MedicalRecordAddSuccess) {
+          setState(() => _isSubmitting = false);
+          if (mounted) {
+            try {
+              final dashCubit = context.read<DoctorDashboardCubit>();
+              await dashCubit.loadTodayDashboard();
+
+              final dashState = dashCubit.state;
+              if (dashState is DoctorDashboardLoaded) {
+                context
+                    .read<AppointmentsCubit>()
+                    .syncStatusFromDashboard(dashState.todayAppointments);
+              }
+            } catch (_) {}
+
+            Navigator.pop(context);
+          }
+        }
+
+        if (state is MedicalRecordsError) {
+          setState(() => _isSubmitting = false);
+          _showMessage(state.message);          
+        }
+
+        if (state is MedicalRecordsLoading) {
+          setState(() => _isSubmitting = true);
+        }
+      },
+      child: Directionality(
+        textDirection: LocaleHelper.getTextDirection(),
+        child: Scaffold(
+          appBar: AppBar(
+            centerTitle: true,
+            title: Text(LocaleHelper.tr("addMedicalRecord"),
+                style: TextStyle(fontSize: resp.sp(20))),
+          ),
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(resp.w(16)),
+            child: Column(
+              children: [
+                _buildInputField(LocaleHelper.tr("patientId"), _patientId),
+                _buildInputField(
+                    LocaleHelper.tr("appointmentId"), _appointmentId),
+                _buildInputField(
+                    LocaleHelper.tr("chiefComplaint"), _chiefComplaint),
+                _buildInputField(LocaleHelper.tr("diagnosis"), _diagnosis),
+                _buildInputField(
+                    LocaleHelper.tr("clinicalNotes"), _clinicalNotes,
+                    maxLines: 3),
+                _buildInputField(LocaleHelper.tr("treatment"), _treatment,
+                    maxLines: 3),
+                _buildImagePicker(LocaleHelper.tr("radiologyImage"),
+                    _radiologyImage, () => _pickImage(true)),
+                _buildImagePicker(LocaleHelper.tr("prescriptionImage"),
+                    _prescriptionImage, () => _pickImage(false)),
+                SizedBox(height: resp.h(16)),
+                _AnimatedAddButton(
+                  onTap: _isSubmitting ? () {} : _submitRecord,
+                  resp: resp,
+                  isLoading: _isSubmitting,
+                ),
+                SizedBox(height: resp.h(24)),
+              ],
+            ),
           ),
         ),
       ),
@@ -273,7 +340,13 @@ Future<void> _submitRecord() async {
 class _AnimatedAddButton extends StatefulWidget {
   final VoidCallback onTap;
   final Responsive resp;
-  const _AnimatedAddButton({required this.onTap, required this.resp});
+  final bool isLoading;
+
+  const _AnimatedAddButton({
+    required this.onTap,
+    required this.resp,
+    required this.isLoading,
+  });
 
   @override
   State<_AnimatedAddButton> createState() => _AnimatedAddButtonState();
@@ -286,22 +359,32 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
   Widget build(BuildContext context) {
     final r = widget.resp;
     return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) async {
-        await Future.delayed(Duration(milliseconds: (100 * r.scaleWidth).toInt()));
-        if (!mounted) return;
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
+      onTapDown:
+          widget.isLoading ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.isLoading
+          ? null
+          : (_) async {
+              await Future.delayed(
+                  Duration(milliseconds: (100 * r.scaleWidth).toInt()));
+              if (!mounted) return;
+              setState(() => _pressed = false);
+              widget.onTap();
+            },
+      onTapCancel:
+          widget.isLoading ? null : () => setState(() => _pressed = false),
       child: AnimatedContainer(
         duration: Duration(milliseconds: (100 * r.scaleWidth).toInt()),
         curve: Curves.easeOut,
-        transform: _pressed ? (Matrix4.identity()..scale(0.95)) : Matrix4.identity(),
+        transform: _pressed
+            ? (Matrix4.identity()..scale(0.95))
+            : Matrix4.identity(),
         height: r.h(55),
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.blue,
+          // color: widget.isLoading ? Colors.blue.withOpacity(0.6) : Colors.blue,
+          color: widget.isLoading
+    ? Theme.of(context).colorScheme.primary.withOpacity(0.6)
+    : Theme.of(context).colorScheme.primary,
           borderRadius: BorderRadius.circular(r.w(16)),
           boxShadow: [
             BoxShadow(
@@ -312,32 +395,24 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
           ],
         ),
         child: Center(
-          child: Text(
-           LocaleHelper.tr("addRecordButton"),
-            style: TextStyle(
-                color: Colors.white, fontWeight: FontWeight.bold, fontSize: r.sp(14)),
-          ),
+          child: widget.isLoading
+              ? SizedBox(
+                  width: r.w(20),
+                  height: r.w(20),
+                  child: const CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2),
+                )
+              : Text(
+                  LocaleHelper.tr("addRecordButton"),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: r.sp(14),
+                  ),
+                ),
         ),
       ),
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

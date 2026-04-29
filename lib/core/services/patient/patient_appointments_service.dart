@@ -1,48 +1,60 @@
 
-import 'dart:async';
-import 'dart:math';
+import 'package:dio/dio.dart';
 import 'package:ehr_app/core/models/appointment_model.dart';
-
+import 'package:ehr_app/core/network/api_client.dart';
 
 class PatientAppointmentsService {
-  static final List<AppointmentModel> _appointments = [];
+  final Dio _dio = ApiClient.instance;
 
-  String generateShortAppointmentId() {
-    final random = Random();
-    return (1000 + random.nextInt(9000)).toString();
-  }
-
-  Future<List<AppointmentModel>> getAllAppointments() async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return List.from(_appointments);
+  List _extractList(dynamic body) {
+    if (body is List) return body;
+    if (body is Map && body['items'] is List) return body['items'];
+    return [];
   }
 
   Future<List<AppointmentModel>> getAppointmentsByPatientId(
       String patientId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    return _appointments
-        .where((a) => a.patientId == patientId && !a.isCanceled)
-        .toList();
+    final response = await _dio.get('/PatientAppointments');
+    final items = _extractList(response.data);
+    return items.map((e) => AppointmentModel.fromPatientDto(e)).toList();
   }
 
-  Future<List<AppointmentModel>> getAppointmentsByDoctorId(
+  Future<void> cancelAppointment(String appointmentId) async {
+    await _dio.post('/PatientAppointments/$appointmentId/cancel');
+  }
+
+  Future<Map<String, List<AppointmentModel>>> getAppointmentsByDoctorId(
       String doctorId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    final upcomingRes = await _dio.get('/Appointments/upcoming');
+    final pastRes = await _dio.get('/Appointments/past');
 
-    return _appointments.where((a) => a.doctorId == doctorId).toList();
+    final upcoming = _extractList(upcomingRes.data)
+        .map((e) => AppointmentModel.fromDoctorDto(e))
+        .toList();
+
+    final past = _extractList(pastRes.data)
+        .map((e) => AppointmentModel.fromDoctorDto(e))
+        .toList();
+
+    return {
+      'upcoming': upcoming,
+      'past': past,
+    };
   }
 
-  Future<AppointmentModel?> getAppointmentById(String appointmentId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
+  Future<Map<String, dynamic>> getDashboardToday() async {
+    final response = await _dio.get('/Dashboard/today');
+    final body = response.data;
+    final items = _extractList(body);
 
-    try {
-      return _appointments.firstWhere(
-        (a) => a.appointmentId == appointmentId,
-      );
-    } catch (_) {
-      return null;
-    }
+    return {
+      'waitingCount': body['waitingCount'] ?? 0,
+      'completedCount': body['completedCount'] ?? 0,
+      'cancelledCount': body['cancelledCount'] ?? 0,
+      'appointments': items
+          .map((e) => AppointmentModel.fromDashboardDto(e))
+          .toList(),
+    };
   }
 
   Future<void> addAppointment({
@@ -51,60 +63,12 @@ class PatientAppointmentsService {
     required DateTime appointmentDate,
     required String reasonForVisit,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    final newAppointment = AppointmentModel(
-      appointmentId: generateShortAppointmentId(),
-      patientId: patientId,
-      doctorId: doctorId,
-      date: appointmentDate,
-      reasonForVisit: reasonForVisit,
-      status: AppointmentStatus.pending,
-      isCanceled: false,
-      createdAt: DateTime.now(),
-    );
-
-    _appointments.add(newAppointment);
-  }
-
-  Future<void> deleteAppointment(String appointmentId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-
-    _appointments.removeWhere(
-      (a) => a.appointmentId == appointmentId,
-    );
-  }
-
-  Future<void> updateStatus(
-      String appointmentId, AppointmentStatus newStatus) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-
-    final index = _appointments.indexWhere(
-      (a) => a.appointmentId == appointmentId,
-    );
-
-    if (index != -1) {
-      _appointments[index] =
-          _appointments[index].copyWith(status: newStatus);
-    }
-  }
-
-  Future<void> cancelAppointment(String appointmentId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-
-    final index = _appointments.indexWhere(
-      (a) => a.appointmentId == appointmentId,
-    );
-
-    if (index == -1) return;
-
-    if (_appointments[index].status == AppointmentStatus.completed) return;
-
-    _appointments[index] =
-        _appointments[index].copyWith(isCanceled: true);
+    await _dio.post('/PatientAppointments', data: {
+      'patientId': patientId,
+      'doctorId': doctorId,
+      'appointmentDateTime': appointmentDate.toIso8601String(),
+      'reason': reasonForVisit,
+    });
   }
 }
-
-
-
 

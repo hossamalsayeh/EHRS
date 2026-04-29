@@ -1,4 +1,5 @@
 
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -55,7 +56,7 @@ class _MoreItemState extends State<MoreItem> {
           children: [
             Icon(widget.icon,
                 size: r.w(22),
-                color: widget.color ?? Colors.blue),
+                color: widget.color ?? AppTheme.primaryColor),
             SizedBox(width: r.w(16)),
             Expanded(
               child: Text(
@@ -75,9 +76,6 @@ class _MoreItemState extends State<MoreItem> {
     );
   }
 }
-
-
-
 
 
 

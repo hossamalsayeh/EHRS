@@ -1,12 +1,12 @@
 
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
-import 'package:ehr_app/core/models/surgery_model.dart';
-import 'package:ehr_app/core/services/patient/surgeries_service.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/cubits/surgeries/surgeries_cubit.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/widgets/surgery_card_widget.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/pages/add_surgery_page.dart';
-import 'package:ehr_app/core/design_system/responsive_helper.dart';
 
 class DoctorSurgeriesPage extends StatefulWidget {
   final String doctorId;
@@ -19,22 +19,15 @@ class DoctorSurgeriesPage extends StatefulWidget {
 
 class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
     with AutomaticKeepAliveClientMixin {
-
-  final SurgeryService _service = SurgeryService();
-
-  List<SurgeryModel> _surgeries = [];
-  List<SurgeryModel> _filtered = [];
-
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController =
+      TextEditingController();
   final ScrollController _scrollController = ScrollController();
-
-  bool _isLoading = true;
   late Responsive resp;
 
   @override
   void initState() {
     super.initState();
-    _loadSurgeries();
+    context.read<SurgeriesCubit>().loadForDoctor();
   }
 
   @override
@@ -42,42 +35,6 @@ class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadSurgeries() async {
-    setState(() => _isLoading = true);
-
-    final data = await _service.getAll();
-
-    final filtered =
-        data.where((s) => s.doctorId == widget.doctorId).toList();
-
-    setState(() {
-      _surgeries = filtered;
-      _filtered = filtered.reversed.toList();
-      _isLoading = false;
-    });
-
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
-  }
-
-  void _search(String query) {
-    final filtered = _surgeries.where((s) {
-      final patient = FakePatientsService.getPatientById(s.patientId);
-      if (patient == null) return false;
-
-      return patient.name.toLowerCase().contains(query.toLowerCase());
-    }).toList();
-
-    setState(() {
-      _filtered = filtered.reversed.toList();
-    });
-
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
   }
 
   @override
@@ -91,77 +48,125 @@ class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
         floatingActionButton: _AddSurgeryButton(
           resp: resp,
           onTap: () async {
+            final surgeriesCubit = context.read<SurgeriesCubit>(); 
+
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => AddSurgeryPage(doctorId: widget.doctorId),
+                builder: (_) => BlocProvider.value(
+                  value: surgeriesCubit, 
+                  child: AddSurgeryPage(
+                    doctorId: widget.doctorId,
+                  ),
+                ),
               ),
             );
 
-            _loadSurgeries();
+            context.read<SurgeriesCubit>().loadForDoctor();
           },
         ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                        resp.w(16), resp.h(4), resp.w(16), resp.h(12)),
-                    child: Container(
-                      height: resp.h(42),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(resp.w(12)),
-                        border: Border.all(color: Colors.grey.shade400),
-                      ),
-                      child: Center(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: _search,
-                          decoration: InputDecoration(
-                            hintText: LocaleHelper.tr("searchByName"),
-                            prefixIcon:
-                                Icon(Icons.search, size: resp.sp(20)),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                                vertical: resp.h(10),
-                                horizontal: resp.w(10)),
-                          ),
-                          style: TextStyle(fontSize: resp.sp(12)),
+        body: BlocBuilder<SurgeriesCubit, SurgeriesState>(
+          builder: (context, state) {
+            if (state is SurgeriesLoading) {
+              return const Center(
+                  child: CircularProgressIndicator());
+            }
+
+            if (state is SurgeriesError) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline,
+                        size: 48, color: Colors.red),
+                    const SizedBox(height: 12),
+                    Text(LocaleHelper.tr(state.message)),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => context
+                          .read<SurgeriesCubit>()
+                          .loadForDoctor(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            if (state is! SurgeriesLoaded) {
+              return const SizedBox();
+            }
+
+            final filtered = state.filtered;
+
+            return Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(resp.w(16),
+                      resp.h(4), resp.w(16), resp.h(12)),
+                  child: Container(
+                    height: resp.h(42),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius:
+                          BorderRadius.circular(resp.w(12)),
+                      border:
+                          Border.all(color: Colors.grey.shade400),
+                    ),
+                    child: Center(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (q) => context
+                            .read<SurgeriesCubit>()
+                            .search(q),
+                        decoration: InputDecoration(
+                          hintText:
+                              LocaleHelper.tr("searchByName"),
+                          prefixIcon: Icon(Icons.search,
+                              size: resp.sp(20)),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                              vertical: resp.h(10),
+                              horizontal: resp.w(10)),
                         ),
+                        style: TextStyle(fontSize: resp.sp(12)),
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: _filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              LocaleHelper.tr("no_surgeries_found"),
-                              style: TextStyle(
-                                color: Colors.grey,
-                                fontSize: resp.sp(14),
-                              ),
+                ),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? Center(
+                          child: Text(
+                            LocaleHelper.tr("no_surgeries_found"),
+                            style: TextStyle(
+                              color: Colors.grey,
+                              fontSize: resp.sp(14),
                             ),
-                          )
-                        : ListView.builder(
-                            controller: _scrollController,
-                            padding: EdgeInsets.only(bottom: resp.h(16)),
-                            itemCount: _filtered.length,
-                            itemBuilder: (context, index) {
-                              final surgery = _filtered[index];
-
-                              return SurgeryCardWidget(
-  key: ValueKey(surgery.id),
-  surgery: surgery,
-  resp: resp,
-  onUpdated: _loadSurgeries,
-);
-                            },
                           ),
-                  ),
-                ],
-              ),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding:
+                              EdgeInsets.only(bottom: resp.h(16)),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            final surgery = filtered[index];
+                            return SurgeryCardWidget(
+                              key: ValueKey(surgery.surgeryId),
+                              surgery: surgery,
+                              resp: resp,
+                              onUpdated: () => context
+                                  .read<SurgeriesCubit>()
+                                  .loadForDoctor(),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -174,10 +179,8 @@ class _AddSurgeryButton extends StatelessWidget {
   final VoidCallback onTap;
   final Responsive resp;
 
-  const _AddSurgeryButton({
-    required this.onTap,
-    required this.resp,
-  });
+  const _AddSurgeryButton(
+      {required this.onTap, required this.resp});
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +190,7 @@ class _AddSurgeryButton extends StatelessWidget {
         height: resp.h(60),
         width: resp.w(60),
         decoration: BoxDecoration(
-          color: Colors.blue,
+          color: AppTheme.primaryColor ,
           borderRadius: BorderRadius.circular(resp.w(30)),
           boxShadow: [
             BoxShadow(
@@ -197,23 +200,10 @@ class _AddSurgeryButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
-          Icons.add,
-          color: Colors.white,
-          size: resp.sp(28),
-        ),
+        child: Icon(Icons.add, color: Colors.white, size: resp.sp(28)),
       ),
     );
   }
 }
-
-
-
-
-
-
-
-
-
 
 

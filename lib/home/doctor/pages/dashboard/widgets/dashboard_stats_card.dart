@@ -99,10 +99,3 @@ double percent = activeTotal == 0 ? 0 : completed / activeTotal;
   }
 }
 
-
-
-
-
-
-
-

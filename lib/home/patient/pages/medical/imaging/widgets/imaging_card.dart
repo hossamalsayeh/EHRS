@@ -1,14 +1,12 @@
 
-import 'dart:io';
-import 'package:ehr_app/core/constants/app_lookup_tables.dart';
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/models/doctor_model.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
 import 'package:ehr_app/home/patient/pages/medical/imaging/pages/radiology_image_viewer_page.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
+import 'dart:ui' as ui;
 
 class ImagingCard extends StatelessWidget {
   final MedicalRecordModel record;
@@ -22,190 +20,124 @@ class ImagingCard extends StatelessWidget {
     final radiology = record.radiology;
     if (radiology == null) return const SizedBox();
 
-    final DoctorModel? doctor =
-        FakeDoctorsService.getDoctorById(record.doctorId);
-
-    final bool hasReport = record.clinicalNotes.isNotEmpty;
-
-    ImageProvider doctorImage;
-
-    final doctorImagePath = doctor?.image;
-
-    if (doctorImagePath != null && doctorImagePath.isNotEmpty) {
-      if (doctorImagePath.startsWith('assets/')) {
-        doctorImage = AssetImage(doctorImagePath);
-      } else if (doctorImagePath.startsWith('http')) {
-        doctorImage = NetworkImage(doctorImagePath);
-      } else if (File(doctorImagePath).existsSync()) {
-        doctorImage = FileImage(File(doctorImagePath));
-      } else {
-        doctorImage = const AssetImage('images/doctor_avatar.png');
-      }
-    } else {
-      doctorImage = const AssetImage('images/doctor_avatar.png');
-    }
-
-    ImageProvider radiologyImage;
-
-    final imagePath = radiology.image;
-
-    if (imagePath.startsWith('assets/')) {
-      radiologyImage = AssetImage(imagePath);
-    } else if (File(imagePath).existsSync()) {
-      radiologyImage = FileImage(File(imagePath));
-    } else {
-      radiologyImage = const AssetImage('images/doctor_avatar.png');
-    }
+    final bool hasReport =
+        (record.clinicalNotes ?? '').isNotEmpty;
 
     final DateTime scanDate =
-        DateTime.tryParse(radiology.date) ?? DateTime.now();
+        DateTime.tryParse(radiology.date.toString()) ?? DateTime.now();
 
     final String formattedDate =
         DateFormat('dd/MM/yyyy').format(scanDate);
 
-    return Container(
-      margin: EdgeInsets.only(bottom: res.h(16)),
-      padding: EdgeInsets.all(res.w(16)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(res.w(16)),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: res.sp(14),
-                backgroundImage: doctorImage,
-              ),
-              SizedBox(width: res.w(12)),
+    final imageUrl = radiology.imageUrl;
 
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            doctor?.name ?? "Unknown Doctor",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: res.sp(12),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: res.w(10),
-                            vertical: res.h(4),
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(res.w(12)),
-                          ),
-                          child: Text(
-                            formattedDate,
-                            style: TextStyle(
-                              fontSize: res.sp(10),
-                              fontWeight: FontWeight.w500,
-                              color: Colors.blueAccent,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+    final bool hasValidUrl =
+        imageUrl.isNotEmpty && imageUrl.startsWith('http');
 
-                    SizedBox(height: res.h(4)),
-
-                    Text(
-                      doctor != null
-                          ? LocaleHelper.translateLookup(
-                              doctor.specialty,
-                              AppLookupTables.specialties,
-                            )
-                          : "",
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: res.sp(12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: res.h(14)),
-
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => RadiologyImageViewerPage(
-                    imagePath: radiology.image,
-                    scanDate: formattedDate,
-                  ),
-                ),
-              );
-            },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(res.w(14)),
-              child: Image(
-                image: radiologyImage,
-                height: res.h(180),
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-
-          SizedBox(height: res.h(14)),
-
-          if (hasReport)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  LocaleHelper.tr('report'),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: res.sp(14),
-                    color: Theme.of(context).primaryColor,
-                  ),
-                ),
-                SizedBox(height: res.h(6)),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(res.w(14)),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(res.w(12)),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Text(
-                    record.clinicalNotes,
-                    style: TextStyle(
-                      fontSize: res.sp(12),
-                      height: 1.5,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
+    return ValueListenableBuilder(
+      valueListenable: LocaleHelper.languageNotifier,
+      builder: (_, __, ___) {
+        return Directionality(
+          textDirection: LocaleHelper.isRTL()
+              ? ui.TextDirection.rtl
+              : ui.TextDirection.ltr,
+          child: Container(
+            margin: EdgeInsets.only(bottom: res.h(16)),
+            padding: EdgeInsets.all(res.w(16)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(res.w(16)),
+              boxShadow: const [
+                BoxShadow(color: Colors.black12, blurRadius: 6),
               ],
             ),
-        ],
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: res.w(10),
+                      vertical: res.h(4),
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(res.w(12)),
+                    ),
+                    child: Text(
+                      formattedDate,
+                      style: TextStyle(
+                        fontSize: res.sp(10),
+                        fontWeight: FontWeight.w500,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: res.h(14)),
+
+                GestureDetector(
+                  onTap: hasValidUrl
+                      ? () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RadiologyImageViewerPage(
+                                imageUrl: imageUrl,
+                                scanDate: formattedDate,
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(res.w(14)),
+                    child: hasValidUrl
+                        ? Image.network(
+                            imageUrl,
+                            height: res.h(180),
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            height: res.h(180),
+                            color: Colors.grey.shade200,
+                            child: const Center(
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                  ),
+                ),
+
+                SizedBox(height: res.h(14)),
+
+                /// 📄 Report
+                if (hasReport)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(res.w(14)),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(res.w(12)),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: Text(
+                      record.clinicalNotes ?? '',
+                      style: TextStyle(
+                        fontSize: res.sp(12),
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
-
-
 
 

@@ -1,206 +1,224 @@
 
-import 'dart:io';
-import 'package:ehr_app/core/constants/app_lookup_tables.dart';
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/models/doctor_model.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
 import 'package:ehr_app/home/patient/pages/medical/prescriptions/pages/prescription_image_viewer_page.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/core/constants/app_lookup_tables.dart';
+import 'dart:ui' as ui;
 
 class PrescriptionCard extends StatelessWidget {
   final MedicalRecordModel record;
 
   const PrescriptionCard({super.key, required this.record});
 
+  String _translateSpecialty(BuildContext context, String value) {
+    return LocaleHelper.translateLookup(
+      value,
+      AppLookupTables.specialties,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
 
-    final DoctorModel? doctor =
-        FakeDoctorsService.getDoctorById(record.doctorId);
-
     final prescription = record.prescription;
-
     final String formattedDate =
         DateFormat('dd/MM/yyyy').format(record.date);
 
-    ImageProvider doctorImage;
+    final imageUrl = prescription?.imageUrl ?? '';
+    final downloadUrl = prescription?.downloadUrl ?? '';
 
-    final doctorImagePath = doctor?.image;
+    final String? doctorImgUrl = record.doctorImageUrl;
+    final bool hasDoctorImage =
+        doctorImgUrl != null &&
+        doctorImgUrl.isNotEmpty &&
+        doctorImgUrl.startsWith('http');
 
-    if (doctorImagePath != null && doctorImagePath.isNotEmpty) {
-      if (doctorImagePath.startsWith('assets/')) {
-        doctorImage = AssetImage(doctorImagePath);
-      } else if (doctorImagePath.startsWith('http')) {
-        doctorImage = NetworkImage(doctorImagePath);
-      } else if (File(doctorImagePath).existsSync()) {
-        doctorImage = FileImage(File(doctorImagePath));
-      } else {
-        doctorImage = const AssetImage('images/doctor_avatar.png');
-      }
-    } else {
-      doctorImage = const AssetImage('images/doctor_avatar.png');
-    }
-
-    ImageProvider? prescriptionImage;
-
-    final presImage = prescription?.image;
-
-    if (presImage != null && presImage.isNotEmpty) {
-      if (presImage.startsWith('assets/')) {
-        prescriptionImage = AssetImage(presImage);
-      } else if (File(presImage).existsSync()) {
-        prescriptionImage = FileImage(File(presImage));
-      }
-    }
-
-    return TweenAnimationBuilder<double>(
-      duration: const Duration(milliseconds: 350),
-      tween: Tween(begin: 0, end: 1),
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, r.h(20) * (1 - value)),
-            child: child,
-          ),
-        );
-      },
-      child: Container(
-        margin: EdgeInsets.only(bottom: r.w(16)),
-        padding: EdgeInsets.all(r.w(16)),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(r.w(16)),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 6),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: r.sp(14),
-                  backgroundImage: doctorImage,
+    return ValueListenableBuilder(
+      valueListenable: LocaleHelper.languageNotifier,
+      builder: (_, __, ___) {
+        return Directionality(
+          textDirection: LocaleHelper.isRTL()
+              ? ui.TextDirection.rtl
+              : ui.TextDirection.ltr,
+          child: TweenAnimationBuilder<double>(
+            duration: const Duration(milliseconds: 350),
+            tween: Tween(begin: 0, end: 1),
+            builder: (context, value, child) {
+              return Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(0, r.h(20) * (1 - value)),
+                  child: child,
                 ),
-                SizedBox(width: r.w(12)),
-
-                Expanded(
-                  child: Column(
+              );
+            },
+            child: Container(
+              margin: EdgeInsets.only(bottom: r.w(16)),
+              padding: EdgeInsets.all(r.w(16)),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(r.w(16)),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black12, blurRadius: 6),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              doctor?.name ?? "Unknown Doctor",
+                      CircleAvatar(
+                        radius: r.sp(14),
+                        backgroundImage: hasDoctorImage
+                            ? NetworkImage(doctorImgUrl!) as ImageProvider
+                            : const AssetImage('images/doctor_avatar.png'),
+                        onBackgroundImageError: hasDoctorImage
+                            ? (_, __) {} // fallback تلقائي
+                            : null,
+                      ),
+                      SizedBox(width: r.w(12)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    record.doctorName.isNotEmpty
+                                        ? record.doctorName
+                                        : LocaleHelper.tr('doctor'),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: r.sp(12),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: r.w(10),
+                                    vertical: r.h(4),
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryColor.withOpacity(0.12),
+                                    borderRadius:
+                                        BorderRadius.circular(r.w(12)),
+                                  ),
+                                  child: Text(
+                                    formattedDate,
+                                    style: TextStyle(
+                                      fontSize: r.sp(10),
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: r.h(4)),
+                            Text(
+                              record.doctorSpecialization?.isNotEmpty == true
+                                  ? _translateSpecialty(
+                                      context,
+                                      record.doctorSpecialization!,
+                                    )
+                                  : '',
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
                                 fontSize: r.sp(12),
                               ),
                             ),
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: r.w(10),
-                              vertical: r.h(4),
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(r.w(12)),
-                            ),
-                            child: Text(
-                              formattedDate,
-                              style: TextStyle(
-                                fontSize: r.sp(10),
-                                fontWeight: FontWeight.w500,
-                                color: Colors.blueAccent,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: r.h(6)),
-
-                      Text(
-                        doctor != null
-                            ? LocaleHelper.translateLookup(
-                                doctor.specialty,
-                                AppLookupTables.specialties,
-                              )
-                            : "",
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: r.sp(12),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
 
-            SizedBox(height: r.h(14)),
+                  SizedBox(height: r.h(14)),
 
-            if (prescriptionImage != null)
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PrescriptionImageViewerPage(
-                        imagePath: prescription?.image ?? '',
-                        date: formattedDate,
-                        chiefComplaint: record.chiefComplaint,
-                        diagnosis: record.diagnosis,
-                        treatment: record.treatment,
+                  if (imageUrl.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PrescriptionImageViewerPage(
+                              imageUrl: imageUrl,
+                              downloadUrl: downloadUrl,
+                              date: formattedDate,
+                              chiefComplaint: record.chiefComplaint,
+                              diagnosis: record.diagnosis,
+                              treatment: record.treatment,
+                            ),
+                          ),
+                        );
+                      },
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(r.w(12)),
+                        child: imageUrl.startsWith('http')
+                            ? Image.network(
+                                imageUrl,
+                                height: r.h(180),
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  height: r.h(180),
+                                  color: Colors.grey.shade200,
+                                  child: const Center(
+                                    child: Icon(Icons.image_not_supported,
+                                        size: 40),
+                                  ),
+                                ),
+                              )
+                            : Container(
+                                height: r.h(180),
+                                color: Colors.grey.shade200,
+                                child: const Center(
+                                  child: Icon(Icons.image_not_supported,
+                                      size: 40),
+                                ),
+                              ),
                       ),
                     ),
-                  );
-                },
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(r.w(12)),
-                  child: Image(
-                    image: prescriptionImage,
-                    height: r.h(180),
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
 
-            SizedBox(height: r.h(14)),
+                  if (imageUrl.isNotEmpty) SizedBox(height: r.h(14)),
 
-            if (record.chiefComplaint?.isNotEmpty == true)
-              _buildDetailContainer(
-                context,
-                LocaleHelper.tr('chiefComplaint'),
-                record.chiefComplaint!,
-              ),
+                  if (record.chiefComplaint?.isNotEmpty == true)
+                    _buildDetailContainer(
+                      context,
+                      LocaleHelper.tr('chiefComplaint'),
+                      record.chiefComplaint!,
+                      r,
+                    ),
 
-            if (record.diagnosis?.isNotEmpty == true)
-              _buildDetailContainer(
-                context,
-                LocaleHelper.tr('diagnosis'),
-                record.diagnosis!,
-              ),
+                  if (record.diagnosis?.isNotEmpty == true)
+                    _buildDetailContainer(
+                      context,
+                      LocaleHelper.tr('diagnosis'),
+                      record.diagnosis!,
+                      r,
+                    ),
 
-            if (record.treatment?.isNotEmpty == true)
-              _buildDetailContainer(
-                context,
-                LocaleHelper.tr('treatment'),
-                record.treatment!,
+                  if (record.treatment?.isNotEmpty == true)
+                    _buildDetailContainer(
+                      context,
+                      LocaleHelper.tr('treatment'),
+                      record.treatment!,
+                      r,
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -208,9 +226,8 @@ class PrescriptionCard extends StatelessWidget {
     BuildContext context,
     String title,
     String content,
+    Responsive r,
   ) {
-    final r = Responsive(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -245,6 +262,4 @@ class PrescriptionCard extends StatelessWidget {
     );
   }
 }
-
-
 

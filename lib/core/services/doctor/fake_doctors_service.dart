@@ -38,60 +38,7 @@ class FakeDoctorsService {
       "phone": "+20 101 111 2222",
       "hospital": "Cairo Medical Center",
       "area": "سوهاج",
-      "about":
-          "Neurologist specialized in brain disorders and stroke management.",
-      "image": null,
-    },
-    {
-      "id": "CAIRO-CARDIO-1",
-      "name": "Dr. Ahmed Cardio",
-      "specialty": "Obstetrics and Gynecology Specialist",
-      "medicalLicense": "11112222",
-      "email": "ahmed",
-      "password": "123",
-      "phone": "+20 1000000001",
-      "hospital": "Cairo General Hospital",
-      "area": "سوهاج",
-      "about": "Experienced cardiologist in Cairo.",
-      "image": null,
-    },
-    {
-      "id": "CAIRO-NEURO-1",
-      "name": "Dr. Sara Neuro",
-      "specialty": "Neurology Specialist",
-      "medicalLicense": "44445555",
-      "email": "sara.neuro",
-      "password": "123",
-      "phone": "+20 1000000101",
-      "hospital": "Cairo Neuro Center",
-      "area": "Cairo",
-      "about": "Expert in brain and nervous system disorders.",
-      "image": null,
-    },
-    {
-      "id": "GIZA-CARDIO-1",
-      "name": "Dr. Omar Cardio",
-      "specialty": "Cardiology Specialist",
-      "medicalLicense": "77778888",
-      "email": "omar.cardio",
-      "password": "123",
-      "phone": "+20 2000000001",
-      "hospital": "Giza Heart Hospital",
-      "area": "Giza",
-      "about": "Experienced cardiologist in Giza.",
-      "image": null,
-    },
-    {
-      "id": "ALEX-CARDIO-1",
-      "name": "Dr. Khaled Cardio",
-      "specialty": "Cardiology Specialist",
-      "medicalLicense": "10101010",
-      "email": "khaled.cardio",
-      "password": "123",
-      "phone": "+20 3000000001",
-      "hospital": "Alexandria Heart Hospital",
-      "area": "Alexandria",
-      "about": "Cardiologist with 12 years experience.",
+      "about": "Neurologist specialized in brain disorders and stroke management.",
       "image": null,
     },
   ];
@@ -112,14 +59,8 @@ class FakeDoctorsService {
   static List<DoctorModel> searchDoctors(String query) {
     return _doctors
         .where((doctor) {
-          return doctor["name"]
-                  .toString()
-                  .toLowerCase()
-                  .contains(query.toLowerCase()) ||
-              doctor["specialty"]
-                  .toString()
-                  .toLowerCase()
-                  .contains(query.toLowerCase());
+          return doctor["name"].toString().toLowerCase().contains(query.toLowerCase()) ||
+              doctor["specialty"].toString().toLowerCase().contains(query.toLowerCase());
         })
         .map((e) => DoctorModel.fromMap(e))
         .toList();
@@ -162,12 +103,11 @@ class FakeDoctorsService {
   static bool isLicenseRegistered(String license) {
     return registeredLicenses.contains(license);
   }
+
+  static bool isLicenseUsed(String license) {
+    return _doctors.any((d) => d["medicalLicense"] == license);
+  }
 }
-
-
-
-
-
 
 
 

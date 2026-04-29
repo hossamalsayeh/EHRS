@@ -1,73 +1,113 @@
-class PatientModel {
-  final String id;
-  final String name;
-  final String gender;
-  final String age;
-  final String birthDate;
-  final String bloodType;
-  final String email;
-  final String password;
-  final String phone;
-  final String address;
-  final String height;
-  final String weight;
-  final String ssn;
-  final String? image;
 
+const String _baseServerUrl = 'http://192.168.1.17:5175';
+ 
+class PatientModel {
+  final int id;
+  final String fullName;
+  final String gender;
+  final String? birthDate;
+  final String? bloodType;
+  final String email;
+  final String? contactNumber;
+  final String? address;
+  final double? heightCm;
+  final double? weightKg;
+  final String ssn;
+  final String? profilePicture;
+ 
   PatientModel({
     required this.id,
-    required this.name,
+    required this.fullName,
     required this.gender,
-    required this.age,
-    required this.birthDate,
-    required this.bloodType,
     required this.email,
-    required this.password,
-    required this.phone,
-    required this.address,
-    required this.height,
-    required this.weight,
     required this.ssn,
-    this.image,
+    this.birthDate,
+    this.bloodType,
+    this.contactNumber,
+    this.address,
+    this.heightCm,
+    this.weightKg,
+    this.profilePicture,
   });
-
-  /// 🔹 من Map → Model
+ 
+  String get name => fullName;
+  String get phone => contactNumber ?? '';
+  String get age {
+    if (birthDate == null) return '';
+    final birth = DateTime.tryParse(birthDate!);
+    if (birth == null) return '';
+    final today = DateTime.now();
+    int a = today.year - birth.year;
+    if (today.month < birth.month ||
+        (today.month == birth.month && today.day < birth.day)) a--;
+    return a.toString();
+  }
+ 
   factory PatientModel.fromMap(Map<String, dynamic> map) {
+    String? pic = map['profilePicture'] ?? map['image'];
+    if (pic != null && pic.isNotEmpty && pic.startsWith('/')) {
+      pic = '$_baseServerUrl$pic';
+    }
+ 
     return PatientModel(
-      id: map['id'] ?? '',
-      name: map['name'] ?? '',
+      id: map['patientId'] ?? map['userId'] ?? map['id'] ?? 0,
+      fullName: map['fullName'] ?? map['name'] ?? '',
       gender: map['gender'] ?? '',
-      age: map['age'] ?? '',
-      birthDate: map['birth_date'] ?? '',
-      bloodType: map['bloodType'] ?? '',
       email: map['email'] ?? '',
-      password: map['password'] ?? '',
-      phone: map['phone'] ?? '',
-      address: map['address'] ?? '',
-      height: map['height'] ?? '',
-      weight: map['weight'] ?? '',
       ssn: map['ssn'] ?? '',
-      image: map['image'],
+      birthDate: map['birthDate'] ?? map['birth_date'],
+      bloodType: map['bloodType'],
+      contactNumber: map['contactNumber'] ?? map['phone'],
+      address: map['address'],
+      heightCm: (map['heightCm'] ?? map['height'] as num?)?.toDouble(),
+      weightKg: (map['weightKg'] ?? map['weight'] as num?)?.toDouble(),
+      profilePicture: pic,
     );
   }
-
-  /// 🔹 من Model → Map
+ 
   Map<String, dynamic> toMap() {
     return {
-      "id": id,
-      "name": name,
-      "gender": gender,
-      "age": age,
-      "birth_date": birthDate,
-      "bloodType": bloodType,
-      "email": email,
-      "password": password,
-      "phone": phone,
-      "address": address,
-      "height": height,
-      "weight": weight,
-      "ssn": ssn,
-      "image": image,
+      'userId': id,
+      'fullName': fullName,
+      'gender': gender,
+      'email': email,
+      'ssn': ssn,
+      'birthDate': birthDate,
+      'bloodType': bloodType,
+      'contactNumber': contactNumber,
+      'address': address,
+      'heightCm': heightCm,
+      'weightKg': weightKg,
+      'profilePicture': profilePicture,
     };
   }
+ 
+  PatientModel copyWith({
+    String? fullName,
+    String? gender,
+    String? birthDate,
+    String? bloodType,
+    String? contactNumber,
+    String? address,
+    double? heightCm,
+    double? weightKg,
+    String? profilePicture,
+    String? email,
+  }) {
+    return PatientModel(
+      id: id,
+      fullName: fullName ?? this.fullName,
+      gender: gender ?? this.gender,
+      email: email ?? this.email,
+      ssn: ssn,
+      birthDate: birthDate ?? this.birthDate,
+      bloodType: bloodType ?? this.bloodType,
+      contactNumber: contactNumber ?? this.contactNumber,
+      address: address ?? this.address,
+      heightCm: heightCm ?? this.heightCm,
+      weightKg: weightKg ?? this.weightKg,
+      profilePicture: profilePicture ?? this.profilePicture,
+    );
+  }
 }
+

@@ -85,11 +85,3 @@ class PatientRecordsSection extends StatelessWidget {
 }
 
 
-
-
-
-
-
-
-
-

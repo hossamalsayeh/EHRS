@@ -1,9 +1,12 @@
 
+
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
-import 'package:ehr_app/core/services/patient/medical_records_service.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
+import 'package:ehr_app/cubits/medical_records/medical_records_cubit.dart';
+import 'package:ehr_app/cubits/medical_records/medical_records_state.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import '../widgets/record_card_widget.dart';
 import 'add_record_page.dart';
@@ -17,22 +20,27 @@ class DoctorMedicalRecordsPage extends StatefulWidget {
       _DoctorMedicalRecordsPageState();
 }
 
-class _DoctorMedicalRecordsPageState
-    extends State<DoctorMedicalRecordsPage>
+class _DoctorMedicalRecordsPageState extends State<DoctorMedicalRecordsPage>
     with AutomaticKeepAliveClientMixin {
-  final MedicalRecordsService _service = MedicalRecordsService();
-  List<MedicalRecordModel> _records = [];
-  List<MedicalRecordModel> _filtered = [];
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _isLoading = true;
+  String _searchQuery = '';
 
   late Responsive responsive;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void initState() {
     super.initState();
-    _loadRecords();
+    // load عند أول مرة
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = context.read<MedicalRecordsCubit>().state;
+      if (state is MedicalRecordsInitial) {
+        context.read<MedicalRecordsCubit>().loadDoctorRecords(widget.doctorId);
+      }
+    });
   }
 
   @override
@@ -42,53 +50,24 @@ class _DoctorMedicalRecordsPageState
     super.dispose();
   }
 
-  @override
-  bool get wantKeepAlive => true;
+ 
 
+  List<MedicalRecordModel> _applyFilter(List<MedicalRecordModel> records) {
+  final sorted = records.reversed.toList();
 
+  if (_searchQuery.isEmpty) return sorted;
 
+  return sorted.where((r) {
+    final name = (r.patient?.fullName?.isNotEmpty == true
+            ? r.patient!.fullName
+            : r.patientName)
+        .toLowerCase();
 
-  Future<void> _loadRecords() async {
-    setState(() => _isLoading = true);
-    final data = await _service.getAllRecords();
+    final query = _searchQuery.toLowerCase();
 
-    final doctorRecords =
-        data.where((r) => r.doctorId == widget.doctorId).toList();
-
-    setState(() {
-      _records = doctorRecords;
-      _filtered = doctorRecords.reversed.toList(); 
-      _isLoading = false;
-    });
-
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
-  }
-
-
-
-
-
-
-
-void _search(String query) {
-  final filtered = _records.where((r) {
-    final patient = FakePatientsService.getPatientById(r.patientId);
-    if (patient == null) return false;
-
-    return patient.name.toLowerCase().contains(query.toLowerCase());
+    return name.contains(query);
   }).toList();
-
-  setState(() {
-    _filtered = filtered.reversed.toList();
-  });
-
-  if (_scrollController.hasClients) {
-    _scrollController.jumpTo(0);
-  }
 }
-
 
   @override
   Widget build(BuildContext context) {
@@ -98,73 +77,134 @@ void _search(String query) {
     return Directionality(
       textDirection: LocaleHelper.getTextDirection(),
       child: Scaffold(
-       
         floatingActionButton: _AddRecordButton(
           responsive: responsive,
-          onTap: () async {
-            await Navigator.push(
+          onTap: () {
+            Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => AddRecordPage(doctorId: widget.doctorId),
+                builder: (_) => BlocProvider.value(
+                  value: context.read<MedicalRecordsCubit>(),
+                  child: AddRecordPage(doctorId: widget.doctorId),
+                ),
               ),
             );
-            _loadRecords();
           },
         ),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                        responsive.w(16), responsive.h(4), responsive.w(16), responsive.h(12)),
-                    child: Container(
-                      height: responsive.h(42),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(responsive.w(12)),
-                        border: Border.all(color: Colors.grey.shade400),
-                      ),
-                      child: Center(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: _search,
-                          decoration: InputDecoration(
-                            hintText: LocaleHelper.tr("searchByName"),
-                            prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                                vertical: responsive.h(10), horizontal: responsive.w(10)),
-                          ),
-                          style: TextStyle(fontSize: responsive.sp(12)),
-                        ),
-                      ),
+        body: BlocConsumer<MedicalRecordsCubit, MedicalRecordsState>(
+          listener: (context, state) {
+            if (state is MedicalRecordAddSuccess) {
+              if (_scrollController.hasClients) {
+                _scrollController.jumpTo(0);
+              }
+            }
+          },
+          builder: (context, state) {
+            if (state is MedicalRecordsLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (state is MedicalRecordsError) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(state.message,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.red)),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => context
+                          .read<MedicalRecordsCubit>()
+                          .loadDoctorRecords(widget.doctorId),
+                      child: Text(LocaleHelper.tr("retry")),
                     ),
-                  ),
-                  Expanded(
-                    child: _filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              LocaleHelper.tr("noRecordsFound"),
-                              style: TextStyle(
-                                  color: Colors.grey, fontSize: responsive.sp(14)),
-                            ),
-                          )
-                        : ListView.builder(
-                            controller: _scrollController,
-                            padding: EdgeInsets.only(bottom: responsive.h(16)),
-                            itemCount: _filtered.length,
-                            itemBuilder: (context, index) {
-                              final record = _filtered[index];
-                              return RecordCardWidget(
-                                record: record,
-                                responsive: responsive,
-                              );
-                            },
+                  ],
+                ),
+              );
+            }
+
+            List<MedicalRecordModel> records = [];
+            if (state is MedicalRecordsLoaded) {
+              records = state.records;
+            } else if (state is MedicalRecordAddSuccess) {
+              records = state.records;
+            }
+
+            final filtered = _applyFilter(records);
+
+            return Column(
+              children: [
+
+
+
+
+
+
+Padding(
+  padding: EdgeInsets.fromLTRB(
+    responsive.w(16),
+    responsive.h(4),
+    responsive.w(16),
+    responsive.h(12),
+  ),
+  child: SizedBox(
+    height: responsive.h(42),
+    child: TextField(
+      controller: _searchController,
+      onChanged: (q) {
+        setState(() => _searchQuery = q);
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      },
+      decoration: InputDecoration(
+        hintText: LocaleHelper.tr("searchByName"),
+        prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
+        filled: true,
+        fillColor: Colors.grey.shade200,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(responsive.w(12)),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          vertical: 0,
+          horizontal: responsive.w(12),
+        ),
+      ),
+      style: TextStyle(fontSize: responsive.sp(14)),
+    ),
+  ),
+),
+
+
+                Expanded(
+                  child: filtered.isEmpty
+                      ? Center(
+                          child: Text(
+                            LocaleHelper.tr("noRecordsFound"),
+                            style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: responsive.sp(14)),
                           ),
-                  ),
-                ],
-              ),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding:
+                              EdgeInsets.only(bottom: responsive.h(80)),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            return RecordCardWidget(
+                              record: filtered[index],
+                              responsive: responsive,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -184,7 +224,7 @@ class _AddRecordButton extends StatelessWidget {
         height: responsive.h(60),
         width: responsive.w(60),
         decoration: BoxDecoration(
-          color: Colors.blue,
+          color: AppTheme.primaryColor ,
           borderRadius: BorderRadius.circular(responsive.w(30)),
           boxShadow: [
             BoxShadow(
@@ -199,22 +239,4 @@ class _AddRecordButton extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

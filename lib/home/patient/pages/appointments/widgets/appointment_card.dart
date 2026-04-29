@@ -1,26 +1,28 @@
 
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'dart:ui' as ui;
 import 'package:intl/intl.dart';
-import 'dart:io';
-import 'package:ehr_app/core/constants/app_lookup_tables.dart';
-
-import 'package:ehr_app/core/models/doctor_model.dart';
 
 class AppointmentCard extends StatelessWidget {
   final String doctorId;
+  final String doctorName;
+  final String? doctorProfilePicture;
+  final String? hospital;
+  final String? specialty;
   final DateTime date;
   final String reason;
-
   final bool canCancel;
   final VoidCallback? onCancel;
 
   const AppointmentCard({
     super.key,
     required this.doctorId,
+    required this.doctorName,
+    this.doctorProfilePicture,
+    this.hospital,
+    this.specialty,
     required this.date,
     required this.reason,
     this.canCancel = true,
@@ -31,22 +33,21 @@ class AppointmentCard extends StatelessWidget {
     return DateFormat.yMMMMd(LocaleHelper.currentLanguage).format(date);
   }
 
+  Color _lighten(Color color, [double amount = 0.25]) {
+    final hsl = HSLColor.fromColor(color);
+    final lighter = hsl.withLightness(
+      (hsl.lightness + amount).clamp(0.0, 1.0),
+    );
+    return lighter.toColor();
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
 
-    final DoctorModel? doctor =
-        FakeDoctorsService.getDoctorById(doctorId);
+    final imageUrl = doctorProfilePicture ?? '';
 
-    final doctorName = doctor?.name ?? 'Unknown Doctor';
-    final hospital = doctor?.hospital ?? 'Unknown Hospital';
-
-    final specialty = LocaleHelper.translateLookup(
-      doctor?.specialty ?? 'Unknown Specialty',
-      AppLookupTables.specialties,
-    );
-
-    final imageUrl = doctor?.image ?? '';
+    const primaryColor = Color(0xFF18537F);
 
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
@@ -56,120 +57,118 @@ class AppointmentCard extends StatelessWidget {
               ? ui.TextDirection.rtl
               : ui.TextDirection.ltr,
           child: Container(
-            margin: EdgeInsets.only(bottom: r.h(16)),
-            padding: EdgeInsets.all(r.w(16)),
+            margin: EdgeInsets.only(bottom: r.h(14)),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(r.w(18)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: r.w(10),
-                  offset: Offset(0, r.h(4)),
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: r.w(14),
+                  offset: Offset(0, r.h(6)),
                 ),
               ],
             ),
             child: Column(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      radius: r.w(25),
-                      backgroundImage: (imageUrl.isNotEmpty)
-                          ? (imageUrl.startsWith('http')
-                              ? NetworkImage(imageUrl)
-                              : FileImage(File(imageUrl)) as ImageProvider)
-                          : const AssetImage("images/doctor_avatar.png"),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(vertical: r.h(10)),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        primaryColor,
+                        _lighten(primaryColor, 0.25),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
                     ),
-                    SizedBox(width: r.w(14)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            doctorName,
-                            style: TextStyle(
-                              fontSize: r.sp(12),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: r.h(4)),
-                          Text(
-                            hospital,
-                            style: TextStyle(
-                              fontSize: r.sp(12),
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                        ],
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(r.w(18)),
+                      topRight: Radius.circular(r.w(18)),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      _formatDate(),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: r.sp(14),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
                       ),
                     ),
-                    if (canCancel)
-                      GestureDetector(
-                        onTap: onCancel,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: r.w(12),
-                            vertical: r.h(8),
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(r.w(10)),
-                            border: Border.all(
-                              color: Colors.red.withOpacity(0.4),
+                  ),
+                ),
+
+                Padding(
+                  padding: EdgeInsets.all(r.w(14)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Doctor image
+                      CircleAvatar(
+                        radius: r.w(26),
+                        backgroundImage: imageUrl.isNotEmpty
+                            ? NetworkImage(imageUrl)
+                            : const AssetImage("images/doctor_avatar.png")
+                                as ImageProvider,
+                      ),
+
+                      SizedBox(width: r.w(12)),
+
+                      // Doctor info
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              doctorName,
+                              style: TextStyle(
+                                fontSize: r.sp(15),
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black87,
+                              ),
                             ),
-                          ),
-                          child: Text(
-                            LocaleHelper.tr('cancel'),
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.bold,
-                              fontSize: r.sp(12),
+
+                            SizedBox(height: r.h(6)),
+
+                            Text(
+                              reason,
+                              style: TextStyle(
+                                fontSize: r.sp(13),
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      if (canCancel)
+                        InkWell(
+                          onTap: onCancel,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: r.w(12),
+                              vertical: r.h(8),
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              LocaleHelper.tr('cancel'),
+                              style: TextStyle(
+                                color: Colors.red,
+                                fontSize: r.sp(13),
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                SizedBox(height: r.h(14)),
-                Divider(height: r.h(1)),
-                SizedBox(height: r.h(14)),
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today,
-                        size: r.sp(16), color: Colors.blue),
-                    SizedBox(width: r.w(8)),
-                    Text(
-                      _formatDate(),
-                      style: TextStyle(
-                        fontSize: r.sp(10),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: r.h(12)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _infoChip(
-                        r: r,
-                        icon: Icons.medical_services_outlined,
-                        text: specialty,
-                        color: Colors.blue,
-                      ),
-                    ),
-                    SizedBox(width: r.w(8)),
-                    Expanded(
-                      child: _infoChip(
-                        r: r,
-                        icon: Icons.info_outline,
-                        text: reason,
-                        color: Colors.deepPurple,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -178,50 +177,6 @@ class AppointmentCard extends StatelessWidget {
       },
     );
   }
-
-  Widget _infoChip({
-    required Responsive r,
-    required IconData icon,
-    required String text,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.w(12),
-        vertical: r.h(8),
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(r.w(20)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: r.sp(14), color: color),
-          SizedBox(width: r.w(6)),
-          Flexible(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: color,
-                fontSize: r.sp(10),
-                fontWeight: FontWeight.w600,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
-
-
-
-
-
-
-
 
 

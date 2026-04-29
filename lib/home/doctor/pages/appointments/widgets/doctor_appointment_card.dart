@@ -1,184 +1,151 @@
-
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
 import 'package:ehr_app/core/models/appointment_model.dart';
-import 'package:ehr_app/core/models/patient_model.dart';
-import 'appointment_status_button.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
 class DoctorAppointmentCard extends StatelessWidget {
   final AppointmentModel appointment;
-  final VoidCallback onStatusChanged;
+  final String doctorId;
 
   const DoctorAppointmentCard({
     super.key,
     required this.appointment,
-    required this.onStatusChanged,
+    required this.doctorId,
   });
+
+  Color _lighten(Color color, [double amount = 0.25]) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl.withLightness(
+      (hsl.lightness + amount).clamp(0.0, 1.0),
+    ).toColor();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final responsive = Responsive(context);
+    final r = Responsive(context);
 
-    final PatientModel? patient =
-        FakePatientsService.getPatientById(appointment.patientId);
+    final patientName = appointment.patientName.isNotEmpty
+        ? appointment.patientName
+        : LocaleHelper.tr('unknownPatient');
 
-    final patientName =
-        patient?.name ?? LocaleHelper.tr("unknownPatient");
-
-    final isCanceled = appointment.isCanceled;
     final date = appointment.date;
 
-    return Card(
-      color: Colors.white,
-      margin: EdgeInsets.symmetric(vertical: responsive.h(8)),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(responsive.w(16)),
+    const primaryColor = Color(0xFF18537F);
+
+    return Container(
+      margin: EdgeInsets.symmetric(vertical: r.h(8)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(r.w(18)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: r.w(14),
+            offset: Offset(0, r.h(6)),
+          ),
+        ],
       ),
-      elevation: 3,
-      shadowColor: Colors.grey.withOpacity(0.2),
-      child: Padding(
-        padding: EdgeInsets.all(responsive.w(16)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    patientName,
-                    style: TextStyle(
-                      fontSize: responsive.sp(14),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                _statusChip(
-                  responsive,
-                  appointment.status,
-                  isCanceled,
-                ),
-              ],
+      child: Column(
+        children: [
+
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: r.w(12),
+              vertical: r.h(10),
             ),
-
-            SizedBox(height: responsive.h(8)),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "${date.day}/${date.month}/${date.year}",
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: responsive.sp(12),
-                  ),
-                ),
-                Text(
-                  "APT-${appointment.appointmentId}",
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: responsive.sp(10),
-                  ),
-                ),
-              ],
-            ),
-
-            SizedBox(height: responsive.h(8)),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    appointment.reasonForVisit,
-                    style: TextStyle(
-                      fontSize: responsive.sp(14),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-
-            SizedBox(height: responsive.h(12)),
-
-            if (!isCanceled &&
-                appointment.status != AppointmentStatus.completed)
-              AppointmentStatusButton(
-                appointmentId: appointment.appointmentId,
-                status: appointment.status,
-                isCanceled: isCanceled,
-                onStatusChanged: onStatusChanged,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  primaryColor,
+                  _lighten(primaryColor, 0.25),
+                ],
               ),
-          ],
-        ),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(r.w(18)),
+                topRight: Radius.circular(r.w(18)),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'APT-${appointment.appointmentId}',
+                  style: const TextStyle(color: Colors.white),
+                ),
+                Text(
+                  '${date.day}/${date.month}/${date.year}',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: EdgeInsets.all(r.w(14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        patientName,
+                        style: TextStyle(
+                          fontSize: r.sp(15),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    _statusChip(r),
+                  ],
+                ),
+
+                SizedBox(height: r.h(10)),
+
+                if (appointment.reasonForVisit.isNotEmpty)
+                  Text(
+                    appointment.reasonForVisit,
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _statusChip(
-    Responsive r,
-    AppointmentStatus status,
-    bool isCanceled,
-  ) {
-    if (isCanceled) {
-      return Chip(
-        label: Text(
-          LocaleHelper.tr("canceledLabel"),
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: r.sp(12),
-          ),
-        ),
-        backgroundColor: Colors.red,
-        visualDensity: VisualDensity.compact,
-      );
+  Widget _statusChip(Responsive r) {
+    Color color;
+    String text;
+
+    if (appointment.isCanceled) {
+      color = Colors.red;
+      text = LocaleHelper.tr('canceledLabel');
+    } else if (appointment.status == AppointmentStatus.completed) {
+      color = Colors.green;
+      text = LocaleHelper.tr('completedLabel');
+    } else {
+      color = Colors.orange;
+      text = LocaleHelper.tr('waitingLabel');
     }
 
-    if (status == AppointmentStatus.completed) {
-      return Chip(
-        label: Text(
-          LocaleHelper.tr("completedLabel"),
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: r.sp(12),
-          ),
-        ),
-        backgroundColor: Colors.green,
-        visualDensity: VisualDensity.compact,
-      );
-    }
-
-    return Chip(
-      label: Text(
-        LocaleHelper.tr("waitingLabel"),
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: r.sp(12),
-        ),
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: r.w(12),
+        vertical: r.h(6),
       ),
-      backgroundColor: Colors.orange,
-      visualDensity: VisualDensity.compact,
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(color: color),
+      ),
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

@@ -64,7 +64,3 @@ Widget doctorProfileInfoItem({
   );
 }
 
-
-
-
-

@@ -1,16 +1,20 @@
 
-import 'dart:io';
+
+
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/models/patient_model.dart';
+import 'package:ehr_app/cubits/patient/patient_dashboard_cubit.dart';
 import 'package:flutter/material.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ehr_app/cubits/patient/patient_cubit.dart';
 import 'package:ehr_app/home/patient/pages/profile/pages/patient_profile_page.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 
 class DashboardHeader extends StatefulWidget {
-  final String patientId;
+  final PatientModel patient;
 
-  const DashboardHeader({super.key, required this.patientId});
+  const DashboardHeader({super.key, required this.patient});
 
   @override
   State<DashboardHeader> createState() => _DashboardHeaderState();
@@ -22,34 +26,43 @@ class _DashboardHeaderState extends State<DashboardHeader> {
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
-
-    final PatientModel? patient =
-        FakePatientsService.getPatientById(widget.patientId);
-
-    final String name = patient?.name ?? 'Unknown';
-    final String id = patient?.id ?? '';
-    final String? imagePath = patient?.image;
+    final patient = widget.patient;
+    final String name = patient.fullName;
+    final String id = patient.id.toString();
+    final String? imagePath = patient.profilePicture;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
+
+
+      onTapUp: (_) async {
+        await Future.delayed(const Duration(milliseconds: 20));
+        if (!mounted) return;
         setState(() => _pressed = false);
 
         if (id.isEmpty) return;
 
-        Navigator.push(
+        await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => PatientProfilePage(patientId: id),
+            builder: (_) => BlocProvider.value(
+              value: context.read<PatientCubit>(),
+              child: PatientProfilePage(patientId: id),
+            ),
           ),
         );
+
+        if (mounted) {
+          context.read<PatientDashboardCubit>().load();
+        }
       },
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
+        duration: const Duration(milliseconds: 80),
         curve: Curves.easeOut,
-        transform:
-            _pressed ? (Matrix4.identity()..scale(0.95)) : Matrix4.identity(),
+        transform: _pressed
+            ? (Matrix4.identity()..scale(0.95))
+            : Matrix4.identity(),
         padding: EdgeInsets.symmetric(
           horizontal: responsive.w(12),
           vertical: responsive.h(12),
@@ -69,7 +82,6 @@ class _DashboardHeaderState extends State<DashboardHeader> {
           children: [
             _buildAvatar(responsive, imagePath),
             SizedBox(width: responsive.w(10)),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,28 +96,26 @@ class _DashboardHeaderState extends State<DashboardHeader> {
                     ),
                   ),
                   SizedBox(height: responsive.h(4)),
-
                   Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: responsive.w(8),
                       vertical: responsive.h(2),
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: AppTheme.primaryColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(responsive.w(20)),
                     ),
                     child: Text(
                       "${LocaleHelper.tr('patient_id')} $id",
                       style: TextStyle(
                         fontSize: responsive.sp(10),
-                        color: Colors.blue,
+                        color: AppTheme.primaryColor,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
             Icon(
               Icons.chevron_right,
               size: responsive.w(20),
@@ -120,10 +130,10 @@ class _DashboardHeaderState extends State<DashboardHeader> {
   Widget _buildAvatar(Responsive responsive, String? imagePath) {
     final ImageProvider imageProvider;
 
-    if (imagePath != null &&
-        imagePath.isNotEmpty &&
-        File(imagePath).existsSync()) {
-      imageProvider = FileImage(File(imagePath));
+    if (imagePath != null && imagePath.isNotEmpty) {
+      imageProvider = imagePath.startsWith('http')
+          ? NetworkImage(imagePath)
+          : const AssetImage("images/patient.avif") as ImageProvider;
     } else {
       imageProvider = const AssetImage("images/patient.avif");
     }
@@ -141,11 +151,6 @@ class _DashboardHeaderState extends State<DashboardHeader> {
     );
   }
 }
-
-
-
-
-
 
 
 

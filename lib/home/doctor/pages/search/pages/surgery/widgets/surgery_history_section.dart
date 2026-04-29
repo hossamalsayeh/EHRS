@@ -3,68 +3,73 @@ import 'package:flutter/material.dart';
 import 'package:ehr_app/core/models/surgery_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
-
+ 
 import 'surgery_card.dart';
-
+ 
 class SurgeryHistorySection extends StatelessWidget {
   final List<SurgeryModel> surgeries;
-
+ 
   const SurgeryHistorySection({
     super.key,
     required this.surgeries,
   });
-
+ 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(10)),
-      padding: EdgeInsets.all(r.w(16)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(r.w(20)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-
-          Text(
-            LocaleHelper.tr("surgery_history"),
-            style: TextStyle(
-              color: Theme.of(context).primaryColor,
-              fontSize: r.sp(16),
-              fontWeight: FontWeight.bold,
+ 
+    return ValueListenableBuilder<String>(
+      valueListenable: LocaleHelper.languageNotifier,
+      builder: (context, _, __) {
+        return Directionality(
+          textDirection: LocaleHelper.getTextDirection(),
+          child: Container(
+            margin: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(10)),
+            padding: EdgeInsets.all(r.w(16)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(r.w(20)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  LocaleHelper.tr("surgery_history"),
+                  style: TextStyle(
+                    color: Theme.of(context).primaryColor,
+                    fontSize: r.sp(16),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: r.h(12)),
+                if (surgeries.isEmpty)
+                  _emptyState(r)
+                else
+                  Column(
+                    children: surgeries
+                        .map(
+                          (s) => SurgeryCard(
+                            surgery: s,
+                            responsive: r,
+                          ),
+                        )
+                        .toList(),
+                  ),
+              ],
             ),
           ),
-
-          SizedBox(height: r.h(12)),
-
-          if (surgeries.isEmpty)
-            _emptyState(r)
-          else
-            Column(
-              children: surgeries
-                  .map(
-                    (s) => SurgeryCard(
-                      surgery: s,
-                      responsive: r,
-                    ),
-                  )
-                  .toList(),
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
-
+ 
   Widget _emptyState(Responsive r) {
     return Container(
       width: double.infinity,
@@ -84,6 +89,4 @@ class SurgeryHistorySection extends StatelessWidget {
     );
   }
 }
-
-
 

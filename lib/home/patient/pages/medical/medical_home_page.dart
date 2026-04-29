@@ -1,7 +1,8 @@
 
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/services/patient/notifiers/medical_records_notifier.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ehr_app/cubits/medical_records/medical_records_cubit.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'widgets/medical_top_tabs.dart';
 import 'history/pages/medical_history_page.dart';
@@ -18,18 +19,11 @@ class MedicalHomePage extends StatefulWidget {
 
 class _MedicalHomePageState extends State<MedicalHomePage> {
   int currentIndex = 0;
-  late final List<Widget> pages;
 
   @override
   void initState() {
     super.initState();
-    MedicalRecordsRepository.loadRecords(widget.patientId);
-
-    pages = [
-      const MedicalHistoryPage(),
-      ImagingPage(patientId: widget.patientId),
-      PrescriptionsPage(patientId: widget.patientId),
-    ];
+    context.read<MedicalRecordsCubit>().loadPatientRecords(widget.patientId);
   }
 
   @override
@@ -39,6 +33,13 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (_, __, ___) {
+
+        final pages = [
+          const MedicalHistoryPage(),
+          ImagingPage(patientId: widget.patientId),
+          PrescriptionsPage(patientId: widget.patientId),
+        ];
+
         return Directionality(
           textDirection:
               LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
@@ -80,5 +81,4 @@ class _MedicalHomePageState extends State<MedicalHomePage> {
     );
   }
 }
-
 

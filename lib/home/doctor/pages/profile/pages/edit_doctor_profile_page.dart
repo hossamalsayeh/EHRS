@@ -1,252 +1,610 @@
 
-import 'package:flutter/material.dart';
 import 'package:ehr_app/core/constants/app_lookup_tables.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
+import 'package:ehr_app/cubits/doctor/doctor_cubit.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
-import 'package:ehr_app/core/models/doctor_model.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class EditDoctorProfilePage extends StatefulWidget {
   final String doctorId;
-
   const EditDoctorProfilePage({super.key, required this.doctorId});
 
   @override
-  State<EditDoctorProfilePage> createState() =>
-      _EditDoctorProfilePageState();
+  State<EditDoctorProfilePage> createState() => _EditDoctorProfilePageState();
 }
 
 class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
+  late Responsive resp;
+
   late TextEditingController nameCtrl;
-  late TextEditingController licenseCtrl;
-  late TextEditingController emailCtrl;
   late TextEditingController phoneCtrl;
   late TextEditingController hospitalCtrl;
   late TextEditingController aboutCtrl;
-
-  DoctorModel? doctor;
+  late TextEditingController emailCtrl;
 
   Map<String, String>? selectedSpecialty;
-  Map<String, String>? selectedGovernorate;
+  Map<String, String>? selectedArea;
 
-  bool emailValid = true;
-  bool emailExists = false;
+  String? emailError;
+  bool _saving = false;
 
-  late Responsive r;
+
+
+  String _removePrefix(String name) {
+  return name.replaceFirst(RegExp(r'^(د\.|DR)\s*'), '').trim();
+}
+
+bool _containsArabic(String text) {
+  return RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+}
+
+String _formatDoctorName(String name) {
+  final clean = name.trim();
+  final prefix = _containsArabic(clean) ? 'د.' : 'DR';
+  return '$prefix $clean';
+}
+
+
+
+
+
+
+
+
 
   @override
   void initState() {
     super.initState();
-    _loadDoctor();
-  }
+    final doctor = context.read<DoctorCubit>().currentDoctor;
 
-  void _loadDoctor() {
-    doctor = FakeDoctorsService.getDoctorById(widget.doctorId);
 
-    if (doctor == null) return;
+    nameCtrl = TextEditingController(
+  text: _removePrefix(doctor?.name ?? ''),
+);
 
-    String nameWithoutPrefix = doctor!.name;
+    phoneCtrl = TextEditingController(text: doctor?.phone ?? '');
+    hospitalCtrl = TextEditingController(text: doctor?.hospital ?? '');
+    aboutCtrl = TextEditingController(text: doctor?.about ?? '');
+    emailCtrl = TextEditingController(text: doctor?.email ?? '');
 
-    if (nameWithoutPrefix.startsWith('DR ')) {
-      nameWithoutPrefix = nameWithoutPrefix.substring(3);
-    } else if (nameWithoutPrefix.startsWith('د ') ||
-        nameWithoutPrefix.startsWith('د.')) {
-      nameWithoutPrefix = nameWithoutPrefix.substring(2);
+    if (doctor?.specialty != null) {
+      final match = AppLookupTables.specialties.entries.firstWhere(
+        (e) =>
+            e.value['en'] == doctor!.specialty ||
+            e.value['ar'] == doctor.specialty,
+        orElse: () => MapEntry(
+            '', {'en': doctor!.specialty, 'ar': doctor.specialty}),
+      );
+      selectedSpecialty = {'en': match.value['en']!, 'ar': match.value['ar']!};
     }
 
-    licenseCtrl =
-        TextEditingController(text: doctor!.medicalLicense);
-    nameCtrl = TextEditingController(text: nameWithoutPrefix);
-    emailCtrl = TextEditingController(text: doctor!.email);
-    phoneCtrl = TextEditingController(text: doctor!.phone);
-    hospitalCtrl = TextEditingController(text: doctor!.hospital);
-    aboutCtrl = TextEditingController(text: doctor!.about);
-
-    selectedSpecialty = AppLookupTables.specialties.entries
-        .firstWhere(
-          (e) =>
-              e.value['en'] == doctor!.specialty ||
-              e.value['ar'] == doctor!.specialty,
-          orElse: () => MapEntry('', {'en': '', 'ar': ''}),
-        )
-        .value;
-
-    selectedGovernorate = AppLookupTables.areas.entries
-        .firstWhere(
-          (e) =>
-              e.value['en'] == doctor!.area ||
-              e.value['ar'] == doctor!.area,
-          orElse: () => MapEntry('', {'en': '', 'ar': ''}),
-        )
-        .value;
-  }
-
-  bool containsArabic(String text) =>
-      RegExp(r'[\u0600-\u06FF]').hasMatch(text);
-
-  void _save() {
-    final email = emailCtrl.text.trim();
-
-    final emailReg =
-        RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-
-    if (!emailReg.hasMatch(email)) {
-      setState(() {
-        emailValid = false;
-        emailExists = false;
-      });
-      return;
+    if (doctor?.area != null && doctor!.area!.isNotEmpty) {
+      final match = AppLookupTables.areas.entries.firstWhere(
+        (e) =>
+            e.value['en'] == doctor.area ||
+            e.value['ar'] == doctor.area,
+        orElse: () =>
+            MapEntry('', {'en': doctor.area!, 'ar': doctor.area!}),
+      );
+      selectedArea = {'en': match.value['en']!, 'ar': match.value['ar']!};
     }
-
-    setState(() => emailValid = true);
-
-    final emailTaken = FakeDoctorsService.getAllDoctors().any(
-      (d) =>
-          d.email == email && d.id != widget.doctorId,
-    );
-
-    if (emailTaken) {
-      setState(() => emailExists = true);
-      return;
-    }
-
-    setState(() => emailExists = false);
-
-    String name = nameCtrl.text.trim();
-
-    if (name.startsWith('DR ')) {
-      name = name.substring(3);
-    } else if (name.startsWith('د ') ||
-        name.startsWith('د.')) {
-      name = name.substring(2);
-    }
-
-    final prefix = containsArabic(name) ? 'د.' : 'DR';
-    final fullName = '$prefix $name';
-
-    FakeDoctorsService.updateDoctor(widget.doctorId, {
-      "name": fullName,
-      "specialty": selectedSpecialty?['en'],
-      "email": email,
-      "phone": phoneCtrl.text.trim(),
-      "hospital": hospitalCtrl.text.trim(),
-      "area": selectedGovernorate?['en'],
-      "about": aboutCtrl.text.trim(),
-    });
-
-    Navigator.pop(context);
   }
 
   @override
-  Widget build(BuildContext context) {
-    r = Responsive(context);
+  void dispose() {
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+    hospitalCtrl.dispose();
+    aboutCtrl.dispose();
+    emailCtrl.dispose();
+    super.dispose();
+  }
 
-    if (doctor == null) {
-      return Scaffold(
-        body: Center(
-          child: Text(LocaleHelper.tr('doctorNotFound')),
-        ),
-      );
+  bool _isValidEmail(String email) {
+    final regex = RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$');
+    return regex.hasMatch(email);
+  }
+
+  String _localizedSpecialty(Map<String, String>? s) {
+    if (s == null) return LocaleHelper.tr('specialty');
+    return LocaleHelper.isRTL() ? s['ar']! : s['en']!;
+  }
+
+  String _localizedArea(Map<String, String>? a) {
+    if (a == null) return LocaleHelper.tr('area');
+    return LocaleHelper.isRTL() ? a['ar']! : a['en']!;
+  }
+
+  Future<void> _save() async {
+    final email = emailCtrl.text.trim();
+
+    setState(() => emailError = null);
+
+    if (!_isValidEmail(email)) {
+      setState(() => emailError = LocaleHelper.tr('invalidEmail'));
+      return;
     }
 
-    return ValueListenableBuilder(
-      valueListenable: LocaleHelper.languageNotifier,
-      builder: (_, __, ___) => Directionality(
-        textDirection: LocaleHelper.getTextDirection(),
-        child: Scaffold(
-          backgroundColor: Colors.grey[100],
-          appBar: AppBar(
-            centerTitle: true,
-            elevation: 0,
-            title: Text(LocaleHelper.tr('edit_profile')),
-          ),
-          body: SingleChildScrollView(
-            padding: EdgeInsets.all(r.w(16)),
-            child: Column(
-              children: [
-                _field(LocaleHelper.tr('medical_license'),
-                    licenseCtrl,
-                    readOnly: true,
-                    filledColor: Colors.grey.shade200),
+    setState(() => _saving = true);
 
-                _field(LocaleHelper.tr('name'), nameCtrl),
 
-                GestureDetector(
-                  onTap: () => _pickFromList(
-                    items: AppLookupTables.specialties.entries
-                        .map((e) => e.value)
-                        .toList(),
-                    selected: selectedSpecialty,
-                    onSelect: (s) =>
-                        setState(() => selectedSpecialty = s),
-                    title: LocaleHelper.tr('chooseSpecialty'),
-                  ),
-                  child: _customSelector(
-                    label: LocaleHelper.tr('specialty'),
-                    value: localizedText(selectedSpecialty),
-                  ),
-                ),
+    await context.read<DoctorCubit>().updateDoctor(
+  widget.doctorId,
+  {
+    // 'name': nameCtrl.text.trim(),
+    'name': _formatDoctorName(nameCtrl.text),
+    'phone': phoneCtrl.text.trim(),
+    'email': email,
+    'hospital': hospitalCtrl.text.trim(),
+    'about': aboutCtrl.text.trim(),
+    'specialty': selectedSpecialty?['en'],
+    'area': selectedArea?['en'],
+  },
+);
 
-                GestureDetector(
-                  onTap: () => _pickFromList(
-                    items: AppLookupTables.areas.entries
-                        .map((e) => e.value)
-                        .toList(),
-                    selected: selectedGovernorate,
-                    onSelect: (g) =>
-                        setState(() => selectedGovernorate = g),
-                    title: LocaleHelper.tr('chooseGovernorate'),
-                  ),
-                  child: _customSelector(
-                    label: LocaleHelper.tr('area'),
-                    value: localizedText(selectedGovernorate),
-                  ),
-                ),
 
-                _field(
-                  LocaleHelper.tr('email'),
-                  emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  validatorMessage: emailValid
-                      ? (emailExists
-                          ? LocaleHelper.tr('emailExists')
-                          : null)
-                      : LocaleHelper.tr('invalidEmail'),
-                ),
 
-                _field(LocaleHelper.tr('phone'), phoneCtrl),
+    if (mounted) {
+      setState(() => _saving = false);
+      Navigator.pop(context);
+    }
+  }
 
-                _field(LocaleHelper.tr('affiliatedhospital'),
-                    hospitalCtrl),
+  void _showSpecialtySheet() {
+    final r = Responsive(context);
+    List<Map<String, String>> items = AppLookupTables.specialties.entries
+        .map((e) => {'en': e.value['en']!, 'ar': e.value['ar']!})
+        .toList();
+    List<Map<String, String>> filtered = List.from(items);
+    final searchCtrl = TextEditingController();
 
-                _field(LocaleHelper.tr('about'), aboutCtrl,
-                    maxLines: 4),
-
-                SizedBox(height: r.h(20)),
-
-                GestureDetector(
-                  onTap: _save,
-                  child: Container(
-                    width: double.infinity,
-                    padding:
-                        EdgeInsets.symmetric(vertical: r.h(12)),
-                    decoration: BoxDecoration(
-                      color: Colors.blue,
-                      borderRadius:
-                          BorderRadius.circular(r.w(14)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        LocaleHelper.tr('save'),
-                        style: TextStyle(
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) {
+        return GestureDetector(
+          onTap: () => Navigator.pop(context),
+          behavior: HitTestBehavior.opaque,
+          child: StatefulBuilder(
+            builder: (context, setModal) {
+              final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+              return Directionality(
+                textDirection: LocaleHelper.getTextDirection(),
+                child: GestureDetector(
+                  onTap: () {},
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottomPadding),
+                    child: DraggableScrollableSheet(
+                      initialChildSize: 0.55,
+                      minChildSize: 0.3,
+                      maxChildSize: 0.9,
+                      builder: (_, controller) => Container(
+                        decoration: BoxDecoration(
                           color: Colors.white,
-                          fontSize: r.sp(16),
-                          fontWeight: FontWeight.bold,
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(r.w(20))),
+                        ),
+                        padding: EdgeInsets.all(r.w(16)),
+                        child: Column(
+                          children: [
+                            _sheetHandle(r),
+                            SizedBox(height: r.h(12)),
+                            Text(
+                              LocaleHelper.tr('chooseSpecialty'),
+                              style: TextStyle(
+                                  fontSize: r.sp(18),
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            SizedBox(height: r.h(12)),
+                            _searchField(r, searchCtrl, (value) {
+                              setModal(() {
+                                filtered = items.where((s) {
+                                  final text = LocaleHelper.isRTL()
+                                      ? s['ar']!
+                                      : s['en']!;
+                                  return text
+                                      .toLowerCase()
+                                      .contains(value.toLowerCase());
+                                }).toList();
+                              });
+                            }),
+                            SizedBox(height: r.h(12)),
+                            Expanded(
+                              child: ListView.separated(
+                                controller: controller,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) =>
+                                    Divider(color: Colors.grey.shade300),
+                                itemBuilder: (_, i) {
+                                  final s = filtered[i];
+                                  final isSelected =
+                                      s['en'] == selectedSpecialty?['en'];
+                                  return ListTile(
+                                    title: Text(LocaleHelper.isRTL()
+                                        ? s['ar']!
+                                        : s['en']!),
+                                    trailing: isSelected
+                                        ? const Icon(Icons.check,
+                                            color: Colors.blue)
+                                        : null,
+                                    onTap: () {
+                                      setState(() => selectedSpecialty = s);
+                                      Navigator.pop(context);
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAreaSheet() {
+    final r = Responsive(context);
+    List<Map<String, String>> items = AppLookupTables.areas.entries
+        .map((e) => {'en': e.value['en']!, 'ar': e.value['ar']!})
+        .toList();
+    List<Map<String, String>> filtered = List.from(items);
+    final searchCtrl = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) {
+        return GestureDetector(
+          onTap: () => Navigator.pop(context),
+          behavior: HitTestBehavior.opaque,
+          child: StatefulBuilder(
+            builder: (context, setModal) {
+              final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+              return Directionality(
+                textDirection: LocaleHelper.getTextDirection(),
+                child: GestureDetector(
+                  onTap: () {},
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottomPadding),
+                    child: DraggableScrollableSheet(
+                      initialChildSize: 0.55,
+                      minChildSize: 0.3,
+                      maxChildSize: 0.9,
+                      builder: (_, controller) => Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(r.w(20))),
+                        ),
+                        padding: EdgeInsets.all(r.w(16)),
+                        child: Column(
+                          children: [
+                            _sheetHandle(r),
+                            SizedBox(height: r.h(12)),
+                            Text(
+                              LocaleHelper.tr('chooseArea'),
+                              style: TextStyle(
+                                  fontSize: r.sp(18),
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            SizedBox(height: r.h(12)),
+                            _searchField(r, searchCtrl, (value) {
+                              setModal(() {
+                                filtered = items.where((a) {
+                                  final text = LocaleHelper.isRTL()
+                                      ? a['ar']!
+                                      : a['en']!;
+                                  return text
+                                      .toLowerCase()
+                                      .contains(value.toLowerCase());
+                                }).toList();
+                              });
+                            }),
+                            SizedBox(height: r.h(12)),
+                            Expanded(
+                              child: ListView.separated(
+                                controller: controller,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) =>
+                                    Divider(color: Colors.grey.shade300),
+                                itemBuilder: (_, i) {
+                                  final a = filtered[i];
+                                  final isSelected =
+                                      a['en'] == selectedArea?['en'];
+                                  return ListTile(
+                                    title: Text(LocaleHelper.isRTL()
+                                        ? a['ar']!
+                                        : a['en']!),
+                                    trailing: isSelected
+                                        ? const Icon(Icons.check,
+                                            color: Colors.blue)
+                                        : null,
+                                    onTap: () {
+                                      setState(() => selectedArea = a);
+                                      Navigator.pop(context);
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sheetHandle(Responsive r) => Container(
+        width: r.w(50),
+        height: r.h(5),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(10),
+        ),
+      );
+
+  Widget _searchField(
+      Responsive r, TextEditingController ctrl, void Function(String) onChanged) {
+    return TextField(
+      controller: ctrl,
+      textAlign:
+          LocaleHelper.isRTL() ? TextAlign.right : TextAlign.left,
+      decoration: InputDecoration(
+        hintText: LocaleHelper.tr('search'),
+        prefixIcon: const Icon(Icons.search),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(r.w(12))),
+      ),
+      onChanged: onChanged,
+    );
+  }
+
+
+  InputDecoration _fieldDecoration(String hint, {String? errorText}) {
+    return InputDecoration(
+      hintText: hint,
+      errorText: errorText,
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: resp.w(14),
+        vertical: resp.h(18),
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(resp.w(10)),
+      ),
+    );
+  }
+
+
+
+
+
+
+Widget _buildTextField(
+  TextEditingController ctrl,
+  String label, {
+  String? errorText,
+  TextInputType keyboardType = TextInputType.text,
+  int maxLines = 1,
+  List<TextInputFormatter>? inputFormatters,
+  bool readOnly = false,
+  Color? filledColor,
+}) {
+  return Padding(
+    padding: EdgeInsets.only(bottom: resp.h(12)),
+    child: TextField(
+      controller: ctrl,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      readOnly: readOnly,
+      inputFormatters: inputFormatters,
+      textAlign: LocaleHelper.getTextAlign(),
+      style: TextStyle(fontSize: resp.sp(14)),
+      decoration: InputDecoration(
+        labelText: label, 
+        errorText: errorText,
+
+        floatingLabelBehavior: FloatingLabelBehavior.auto, 
+
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: resp.w(14),
+          vertical: resp.h(18),
+        ),
+
+        filled: true,
+        fillColor: filledColor ?? Colors.white,
+
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(resp.w(10)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(resp.w(10)),
+          borderSide: BorderSide(color: Colors.grey.shade400),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(resp.w(10)),
+          borderSide: BorderSide(color: Colors.blue),
+        ),
+      ),
+    ),
+  );
+
+
+
+  }
+
+  Widget _buildDropdownTile({
+    required String label,
+    required bool hasValue,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: resp.w(12),
+          vertical: resp.h(14),
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade400),
+          borderRadius: BorderRadius.circular(resp.w(12)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: hasValue ? Colors.black : Colors.grey,
+                fontSize: resp.sp(14),
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) => Padding(
+        padding: EdgeInsets.only(bottom: resp.h(6)),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: resp.sp(13),
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    resp = Responsive(context);
+
+    return Directionality(
+      textDirection: LocaleHelper.getTextDirection(),
+      child: Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          centerTitle: true,
+         title: Text(LocaleHelper.tr('edit_profile')),
+
+        ),
+        body: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: resp.w(20),
+              vertical: resp.h(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+
+
+
+
+              children: [
+                _buildTextField(nameCtrl, LocaleHelper.tr('name')),
+                SizedBox(height: resp.h(14)),
+
+                _buildTextField(
+                  emailCtrl,
+                  LocaleHelper.tr('email'),
+                  errorText: emailError,
+                  keyboardType: TextInputType.emailAddress,
+                ),
+                SizedBox(height: resp.h(14)),
+
+                _buildTextField(
+                  phoneCtrl,
+                  LocaleHelper.tr('phone'),
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+                SizedBox(height: resp.h(14)),
+
+                _buildTextField(hospitalCtrl, LocaleHelper.tr('affiliatedhospital')),
+                SizedBox(height: resp.h(14)),
+
+                _buildDropdownTile(
+                  label: _localizedSpecialty(selectedSpecialty),
+                  hasValue: selectedSpecialty != null,
+                  onTap: _showSpecialtySheet,
+                ),
+                SizedBox(height: resp.h(14)),
+
+ 
+                _buildDropdownTile(
+                  label: _localizedArea(selectedArea),
+                  hasValue: selectedArea != null,
+                  onTap: _showAreaSheet,
+                ),
+                SizedBox(height: resp.h(14)),
+
+                _buildTextField(
+                  aboutCtrl,
+                  LocaleHelper.tr('about'),
+                  maxLines: 4,
+                ),
+                SizedBox(height: resp.h(30)),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: resp.h(50),
+                  child: ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                      // backgroundColor: Colors.blue,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(resp.w(12)),
+                      ),
+                    ),
+                    child: _saving
+                        ? SizedBox(
+                            height: resp.h(18),
+                            width: resp.h(18),
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            LocaleHelper.tr('save'),
+                            style: TextStyle(
+                              fontSize: resp.sp(14),
+                              color: Colors.white,
+                            ),
+                          ),
+                  ),
+                ),
+                SizedBox(height: resp.h(20)),
               ],
             ),
           ),
@@ -254,258 +612,6 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
       ),
     );
   }
-
-  Widget _field(
-    String label,
-    TextEditingController ctrl, {
-    int maxLines = 1,
-    bool readOnly = false,
-    Color? filledColor,
-    TextInputType? keyboardType,
-    String? validatorMessage,
-  }) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: r.h(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: ctrl,
-            maxLines: maxLines,
-            readOnly: readOnly,
-            keyboardType: keyboardType ?? TextInputType.text,
-            decoration: InputDecoration(
-              labelText: label,
-              filled: true,
-              fillColor: filledColor ?? Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(r.w(14)),
-              ),
-            ),
-            style: TextStyle(fontSize: r.sp(13)),
-          ),
-          if (validatorMessage != null)
-            Padding(
-              padding: EdgeInsets.only(top: r.h(4)),
-              child: Text(
-                validatorMessage,
-                style: TextStyle(
-                  color: Colors.red,
-                  fontSize: r.sp(12),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _customSelector({
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: r.w(12),
-        vertical: r.h(14),
-      ),
-      margin: EdgeInsets.only(bottom: r.h(12)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade400),
-        borderRadius: BorderRadius.circular(r.w(12)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            value.isEmpty ? label : value,
-            style: TextStyle(
-              color:
-                  value.isEmpty ? Colors.grey : Colors.black87,
-              fontSize: r.sp(14),
-            ),
-          ),
-          const Icon(Icons.arrow_drop_down,
-              color: Colors.grey),
-        ],
-      ),
-    );
-  }
-
-  String localizedText(Map<String, String>? data) {
-    if (data == null) return '';
-    return LocaleHelper.isRTL()
-        ? data['ar']!
-        : data['en']!;
-  }
-
- 
-
-  Future<void> _pickFromList({
-  required List<Map<String, String>> items,
-  required Map<String, String>? selected,
-  required Function(Map<String, String>) onSelect,
-  required String title,
-}) async {
-  TextEditingController searchCtrl = TextEditingController();
-  List<Map<String, String>> filtered = List.from(items);
-
-  await showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black54, 
-    builder: (_) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque, 
-        onTap: () => Navigator.pop(context),
-        child: StatefulBuilder(
-          builder: (context, setModalState) {
-            final bottomPadding =
-                MediaQuery.of(context).viewInsets.bottom;
-
-            return Directionality(
-              textDirection: LocaleHelper.getTextDirection(),
-              child: GestureDetector(
-                onTap: () {}, 
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: bottomPadding),
-                  child: DraggableScrollableSheet(
-                    initialChildSize: 0.55,
-                    minChildSize: 0.3,
-                    maxChildSize: 0.9,
-                    builder: (_, controller) => Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(r.w(20)),
-                        ),
-                      ),
-                      padding: EdgeInsets.all(r.w(16)),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: r.w(50),
-                            height: r.h(5),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade300,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: r.sp(18),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          TextField(
-                            controller: searchCtrl,
-                            decoration: InputDecoration(
-                              hintText: LocaleHelper.tr('search'),
-                              prefixIcon: const Icon(Icons.search),
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(r.w(12)),
-                              ),
-                            ),
-                            onChanged: (value) {
-                              setModalState(() {
-                                filtered = items.where((i) {
-                                  final text = LocaleHelper.isRTL()
-                                      ? i['ar']!
-                                      : i['en']!;
-
-                                  return text
-                                      .toLowerCase()
-                                      .contains(value.toLowerCase());
-                                }).toList();
-                              });
-                            },
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          Expanded(
-                            child: filtered.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      LocaleHelper.tr('noResultsFound'),
-                                      style: TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: r.sp(14),
-                                      ),
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    controller: controller,
-                                    itemCount: filtered.length,
-                                    separatorBuilder: (_, __) =>
-                                        Divider(color: Colors.grey.shade300),
-                                    itemBuilder: (_, index) {
-                                      final i = filtered[index];
-                                      final isSelected = i == selected;
-
-                                      return ListTile(
-                                        title: Text(
-                                          LocaleHelper.isRTL()
-                                              ? i['ar']!
-                                              : i['en']!,
-                                          style: TextStyle(
-                                            fontWeight: isSelected
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                            color: isSelected
-                                                ? Colors.blue
-                                                : Colors.black,
-                                          ),
-                                        ),
-                                        trailing: isSelected
-                                            ? const Icon(Icons.check,
-                                                color: Colors.blue)
-                                            : null,
-                                        onTap: () {
-                                          onSelect(i);
-                                          Navigator.pop(context);
-                                        },
-                                      );
-                                    },
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    },
-  );
 }
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
 
 

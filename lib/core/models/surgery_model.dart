@@ -1,45 +1,122 @@
 
 class SurgeryModel {
-  final String id;
-  final String patientId;
-  final String doctorId;
+  final int surgeryId;
+  final int doctorId;
+  final int patientIdInt;
   final String surgeryType;
-  final String notes;
   final DateTime date;
+  final String notes;
 
-  SurgeryModel({
-    required this.id,
-    required this.patientId,
+  final String? patientName;
+  final String? patientImage;
+
+  final String? doctorName;
+  final String? doctorSpecialization;
+  final String? doctorImage;
+
+  String get id => surgeryId.toString();
+  String get patientId => patientIdInt.toString();
+
+  static const String _baseUrl = 'http://192.168.1.17:5175';
+
+  static String? _fixUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http')) return path;
+    if (path.contains('/uploads/patients//uploads/')) {
+      final fixed = path.replaceAll('/uploads/patients//uploads/', '/uploads/');
+      return '$_baseUrl$fixed';
+    }
+    return '$_baseUrl$path';
+  }
+
+  const SurgeryModel({
+    required this.surgeryId,
     required this.doctorId,
+    required this.patientIdInt,
     required this.surgeryType,
-    required this.notes,
     required this.date,
+    this.notes = '',
+    this.patientName,
+    this.patientImage,
+    this.doctorName,
+    this.doctorSpecialization,
+    this.doctorImage,
   });
 
-  SurgeryModel copyWith({
-    String? id,
-    String? patientId,
-    String? doctorId,
-    String? surgeryType,
-    String? notes,
-    DateTime? date,
-  }) {
+  factory SurgeryModel.fromMap(Map<String, dynamic> map) {
+    DateTime parsedDate;
+    final rawDate = map['surgeryDate'] ?? map['date'] ?? '';
+    try {
+      parsedDate = DateTime.parse(rawDate.toString());
+    } catch (_) {
+      parsedDate = DateTime.now();
+    }
+
+    final patient = map['patient'];
+    final doctor = map['doctor'];
+
     return SurgeryModel(
-      id: id ?? this.id,
-      patientId: patientId ?? this.patientId,
-      doctorId: doctorId ?? this.doctorId,
-      surgeryType: surgeryType ?? this.surgeryType,
-      notes: notes ?? this.notes,
-      date: date ?? this.date,
+      surgeryId: map['surgeryId'] ?? map['id'] ?? 0,
+
+      doctorId: map['doctorId'] is int
+          ? map['doctorId']
+          : int.tryParse(map['doctorId']?.toString() ?? '') ?? 0,
+
+      patientIdInt: map['patientId'] is int
+          ? map['patientId']
+          : int.tryParse(map['patientId']?.toString() ?? '') ?? 0,
+
+      surgeryType: map['surgeryType'] ?? '',
+      date: parsedDate,
+      notes: map['notes'] ?? '',
+
+      patientName: map['patientName'] ??
+          (patient != null ? patient['fullName'] : null),
+
+      patientImage: _fixUrl(
+        map['patientImageUrl'] ??  
+        map['patientImage'] ??
+        (patient != null
+            ? (patient['profilePicture'] ?? patient['imageUrl'])
+            : null),
+      ),
+
+      doctorName: map['doctorName'] ??
+          (doctor != null
+              ? (doctor['name'] ?? doctor['fullName'])
+              : null),
+
+      doctorSpecialization: map['doctorSpecialization'] ??
+          (doctor != null
+              ? (doctor['specialty'] ?? doctor['specialization'])
+              : null),
+
+      doctorImage: _fixUrl(
+        map['doctorImageUrl'] ?? 
+        map['doctorImage'] ??
+        (doctor != null
+            ? (doctor['imageUrl'] ?? doctor['profilePicture'])
+            : null),
+      ),
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'surgeryId': surgeryId,
+      'doctorId': doctorId,
+      'patientId': patientIdInt,
+      'surgeryType': surgeryType,
+      'surgeryDate': date.toIso8601String(),
+      'notes': notes,
+      'patientName': patientName,
+      'patientImage': patientImage,
+      'doctorName': doctorName,
+      'doctorSpecialization': doctorSpecialization,
+      'doctorImage': doctorImage,
+    };
+  }
 }
-
-
-
-
-
-
 
 
 

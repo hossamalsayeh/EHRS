@@ -6,7 +6,6 @@ import 'package:ehr_app/auth/base/login_base_page.dart';
 import 'package:ehr_app/auth/pages/register/doctor_register_page.dart';
 import 'package:ehr_app/auth/pages/register/patient_register_page.dart';
 import 'package:ehr_app/core/session/auth_session.dart';
-import 'package:ehr_app/home/admin/admin_home_page.dart';
 import 'package:ehr_app/home/doctor/doctor_main_screen.dart';
 import 'package:ehr_app/home/patient/patient_main_screen.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -45,9 +44,6 @@ class _FirstScreenState extends State<FirstScreen> {
       case UserRole.doctor:
         page = DoctorMainScreen(doctorId: userId);
         break;
-      case UserRole.admin:
-        page = AdminHomePage();
-        break;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -67,7 +63,6 @@ class _FirstScreenState extends State<FirstScreen> {
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.grey[50],
-
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -112,13 +107,11 @@ class _FirstScreenState extends State<FirstScreen> {
                   SizedBox(height: responsive.h(20)),
 
                   Container(
-                    margin:
-                        EdgeInsets.symmetric(horizontal: responsive.w(30)),
+                    margin: EdgeInsets.symmetric(horizontal: responsive.w(30)),
                     padding: EdgeInsets.all(responsive.w(4)),
                     decoration: BoxDecoration(
                       color: Colors.blueGrey[50],
-                      borderRadius:
-                          BorderRadius.circular(responsive.w(40)),
+                      borderRadius: BorderRadius.circular(responsive.w(40)),
                     ),
                     child: Row(
                       children: [
@@ -199,11 +192,10 @@ class _FirstScreenState extends State<FirstScreen> {
           decoration: BoxDecoration(
             gradient: isSelected
                 ? const LinearGradient(
-                    colors: [Color(0xff2F80ED), Color(0xff56CCF2)],
+                    colors: [AppTheme.primaryColor, AppTheme.primaryColor],
                   )
                 : null,
-            borderRadius:
-                BorderRadius.circular(responsive.w(40)),
+            borderRadius: BorderRadius.circular(responsive.w(40)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -221,8 +213,7 @@ class _FirstScreenState extends State<FirstScreen> {
                   style: TextStyle(
                     fontSize: responsive.sp(14),
                     fontWeight: FontWeight.bold,
-                    color:
-                        isSelected ? Colors.white : Colors.black54,
+                    color: isSelected ? Colors.white : Colors.black54,
                   ),
                 ),
               ),

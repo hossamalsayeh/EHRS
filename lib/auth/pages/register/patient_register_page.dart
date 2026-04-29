@@ -1,12 +1,9 @@
 
 import 'package:ehr_app/auth/base/register_base_page.dart';
-import 'package:ehr_app/core/services/patient/fake_patients_service.dart';
 import 'package:ehr_app/core/session/auth_session.dart';
-import 'package:ehr_app/home/patient/patient_main_screen.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
-import 'package:ehr_app/core/models/patient_model.dart';
 
 class PatientRegisterPage extends StatefulWidget {
   const PatientRegisterPage({super.key});
@@ -18,9 +15,8 @@ class PatientRegisterPage extends StatefulWidget {
 class _PatientRegisterPageState extends State<PatientRegisterPage> {
   final TextEditingController nationalIdController = TextEditingController();
 
-  String gender = "male";
+  String gender = "Male";
   DateTime? birthDate;
-  int? age;
 
   @override
   Widget build(BuildContext context) {
@@ -32,11 +28,12 @@ class _PatientRegisterPageState extends State<PatientRegisterPage> {
       extraController: nationalIdController,
       extraLength: 14,
       extraErrorKey: 'nationalIdMustBe14Digits',
-
+      role: UserRole.patient,
+      getGender: () => gender,
+      getBirthDate: () => birthDate,
       extraSection: Column(
         children: [
           SizedBox(height: responsive.h(12)),
-
           DropdownButtonFormField<String>(
             value: gender,
             decoration: InputDecoration(
@@ -53,19 +50,17 @@ class _PatientRegisterPageState extends State<PatientRegisterPage> {
             ),
             items: [
               DropdownMenuItem(
-                value: "male",
+                value: "Male",
                 child: Text(LocaleHelper.tr('male')),
               ),
               DropdownMenuItem(
-                value: "female",
+                value: "Female",
                 child: Text(LocaleHelper.tr('female')),
               ),
             ],
             onChanged: (v) => setState(() => gender = v!),
           ),
-
           SizedBox(height: responsive.h(15)),
-
           GestureDetector(
             onTap: () async {
               final picked = await showDatePicker(
@@ -75,20 +70,8 @@ class _PatientRegisterPageState extends State<PatientRegisterPage> {
                 lastDate: DateTime.now(),
                 locale: Locale(LocaleHelper.currentLanguage),
               );
-
               if (picked != null) {
-                setState(() {
-                  birthDate = picked;
-
-                  final today = DateTime.now();
-                  age = today.year - picked.year;
-
-                  if (today.month < picked.month ||
-                      (today.month == picked.month &&
-                          today.day < picked.day)) {
-                    age = age! - 1;
-                  }
-                });
+                setState(() => birthDate = picked);
               }
             },
             child: Container(
@@ -108,7 +91,7 @@ class _PatientRegisterPageState extends State<PatientRegisterPage> {
                   Text(
                     birthDate == null
                         ? LocaleHelper.tr('selectBirthDate')
-                        : birthDate!.toString().split(" ")[0],
+                        : birthDate!.toIso8601String().split('T')[0],
                   ),
                   const Icon(Icons.calendar_today),
                 ],
@@ -117,86 +100,8 @@ class _PatientRegisterPageState extends State<PatientRegisterPage> {
           ),
         ],
       ),
-
-      onSubmit: ({
-        required name,
-        required extra,
-        required email,
-        required password,
-      }) async {
-        if (birthDate == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(LocaleHelper.tr('selectBirthDate'))),
-          );
-          return;
-        }
-
-        final emailExists = FakePatientsService.getAllPatients()
-            .any((p) => p.email == email);
-
-        if (emailExists) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(LocaleHelper.tr('emailExists'))),
-          );
-          return;
-        }
-
-        final nationalIdExists = FakePatientsService.getAllPatients()
-            .any((p) => p.ssn == extra);
-
-        if (nationalIdExists) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(LocaleHelper.tr('nationalIdExists'))),
-          );
-          return;
-        }
-
-        final newId = DateTime.now().millisecondsSinceEpoch.toString();
-
-        final patient = PatientModel(
-          id: newId,
-          name: name,
-          gender: gender,
-          age: age?.toString() ?? "",
-          birthDate: birthDate!.toIso8601String().split("T")[0],
-          bloodType: "",
-          email: email,
-          password: password,
-          phone: "",
-          address: "",
-          height: "",
-          weight: "",
-          ssn: extra,
-          image: null,
-        );
-
-        FakePatientsService.addPatient(patient);
-
-        await AuthSession.login(
-          userId: newId,
-          role: UserRole.patient,
-          rememberMe: true,
-        );
-
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => PatientMainScreen(patientId: newId),
-          ),
-          (route) => false,
-        );
-      },
     );
   }
 }
-
-
-
-
-
-
-
-
-
 
 

@@ -21,10 +21,17 @@ class RecordImageViewerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = Responsive(context);
 
-    final ImageProvider imageProvider =
-        imagePath.startsWith('assets/')
-            ? AssetImage(imagePath)
-            : FileImage(File(imagePath)) as ImageProvider;
+    late final ImageProvider imageProvider;
+
+    if (imagePath.startsWith('assets/')) {
+      imageProvider = AssetImage(imagePath);
+    } 
+    else if (imagePath.startsWith('http')) {
+      imageProvider = NetworkImage(imagePath);
+    } 
+    else {
+      imageProvider = FileImage(File(imagePath));
+    }
 
     return Directionality(
       textDirection: LocaleHelper.getTextDirection(),
@@ -48,6 +55,15 @@ class RecordImageViewerPage extends StatelessWidget {
               imageProvider: imageProvider,
               minScale: PhotoViewComputedScale.contained,
               maxScale: PhotoViewComputedScale.covered * 3,
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Icon(
+                    Icons.broken_image,
+                    color: Colors.white,
+                    size: 60,
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -55,8 +71,4 @@ class RecordImageViewerPage extends StatelessWidget {
     );
   }
 }
-
-
-
-
 

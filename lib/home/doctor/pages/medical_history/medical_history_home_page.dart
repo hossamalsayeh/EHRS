@@ -1,6 +1,6 @@
 
-import 'package:ehr_app/home/doctor/pages/medical_history/history_filter_tabs.dart';
 import 'package:flutter/material.dart';
+import 'package:ehr_app/home/doctor/pages/medical_history/history_filter_tabs.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/pages/doctor_surgeries_page.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/medical_records/pages/doctor_medical_records_page.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
@@ -26,16 +26,17 @@ class _MedicalHistoryHomePageState extends State<MedicalHistoryHomePage> {
       child: Scaffold(
         appBar: AppBar(
           elevation: 0,
-          // centerTitle: true,
           title: Text(
             LocaleHelper.tr("medicalHistory"),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: responsive.sp(20)),
+            style: TextStyle(
+                fontWeight: FontWeight.bold, fontSize: responsive.sp(20)),
           ),
         ),
         body: Column(
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: responsive.w(16), vertical: responsive.h(8)),
+              padding: EdgeInsets.symmetric(
+                  horizontal: responsive.w(16), vertical: responsive.h(8)),
               child: HistoryFilterTabs(
                 selectedIndex: _selectedTab,
                 onChanged: (index) => setState(() => _selectedTab = index),
@@ -57,12 +58,6 @@ class _MedicalHistoryHomePageState extends State<MedicalHistoryHomePage> {
     );
   }
 }
-
-
-
-
-
-
 
 
 

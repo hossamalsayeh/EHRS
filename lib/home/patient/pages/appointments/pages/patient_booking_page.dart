@@ -1,67 +1,162 @@
 
-import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:ehr_app/core/models/appointment_model.dart';
+import 'package:dio/dio.dart';
+import 'package:ehr_app/core/network/api_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/constants/app_lookup_tables.dart';
-import 'package:ehr_app/core/models/doctor_model.dart';
-import 'package:ehr_app/core/services/doctor/fake_doctors_service.dart';
-import 'package:ehr_app/core/services/patient/patient_appointments_service.dart';
-import 'package:ehr_app/home/patient/pages/dashboard/pages/patient_appointments_notifier.dart';
+import 'package:ehr_app/cubits/appointments/appointments_cubit.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
-
+ 
 class PatientBookingPage extends StatefulWidget {
   final String patientId;
   const PatientBookingPage({super.key, required this.patientId});
-
+ 
   @override
   State<PatientBookingPage> createState() => _PatientBookingPageState();
 }
-
+ 
 class _PatientBookingPageState extends State<PatientBookingPage> {
-  List<Map<String, String>> areas = [];
-  List<Map<String, String>> specialties = [];
-
-  List<DoctorModel> doctors = [];
-  List<DoctorModel> filteredDoctors = [];
-
-  Map<String, String>? selectedArea;
-  Map<String, String>? selectedSpecialty;
-  DoctorModel? selectedDoctor;
-
+  final Dio _dio = ApiClient.instance;
+ 
+  List<String> _rawAreas = [];
+  List<String> _rawSpecialties = [];
+  List<Map<String, dynamic>> doctors = [];
+ 
+  String? _selectedAreaKey;      
+  String? _selectedSpecialtyKey; 
+  Map<String, dynamic>? selectedDoctor;
+ 
   DateTime? selectedDate;
-  String? selectedReason;
-
+  String? selectedReasonKey; 
+ 
+  bool _isLoadingAreas = false;
+  bool _isLoadingSpecialties = false;
+  bool _isLoadingDoctors = false;
+  bool _isSubmitting = false;
+ 
+  String? get _selectedAreaEn {
+    if (_selectedAreaKey == null) return null;
+    return AppLookupTables.areas[_selectedAreaKey]?['en'] ?? _selectedAreaKey;
+  }
+ 
+  String? get _selectedSpecialtyEn {
+    if (_selectedSpecialtyKey == null) return null;
+    return AppLookupTables.specialties[_selectedSpecialtyKey]?['en'] ?? _selectedSpecialtyKey;
+  }
+ 
+  String? get _selectedAreaDisplay {
+    if (_selectedAreaKey == null) return null;
+    final entry = AppLookupTables.areas[_selectedAreaKey];
+    if (entry == null) return _selectedAreaKey;
+    return LocaleHelper.isRTL() ? entry['ar'] : entry['en'];
+  }
+ 
+  String? get _selectedSpecialtyDisplay {
+    if (_selectedSpecialtyKey == null) return null;
+    final entry = AppLookupTables.specialties[_selectedSpecialtyKey];
+    if (entry == null) return _selectedSpecialtyKey;
+    return LocaleHelper.isRTL() ? entry['ar'] : entry['en'];
+  }
+ 
+  String _areaEnToKey(String enValue) {
+    final found = AppLookupTables.areas.entries.firstWhere(
+      (e) => e.value['en']?.toLowerCase() == enValue.toLowerCase(),
+      orElse: () => MapEntry(enValue, {'en': enValue, 'ar': enValue}),
+    );
+    return found.key;
+  }
+ 
+  String _specialtyEnToKey(String enValue) {
+    final found = AppLookupTables.specialties.entries.firstWhere(
+      (e) => e.value['en']?.toLowerCase() == enValue.toLowerCase(),
+      orElse: () => MapEntry(enValue, {'en': enValue, 'ar': enValue}),
+    );
+    return found.key;
+  }
+ 
+  String _localizeAreaText(String enValue) {
+    final found = AppLookupTables.areas.entries.firstWhere(
+      (e) => e.value['en']?.toLowerCase() == enValue.toLowerCase(),
+      orElse: () => MapEntry('', {'en': enValue, 'ar': enValue}),
+    );
+    return LocaleHelper.isRTL()
+        ? (found.value['ar'] ?? enValue)
+        : (found.value['en'] ?? enValue);
+  }
+ 
   @override
   void initState() {
     super.initState();
-    _loadAreasAndSpecialties();
-    doctors = FakeDoctorsService.getAllDoctors();
+    _loadAreas();
   }
-
-  void _loadAreasAndSpecialties() {
-    specialties = AppLookupTables.specialties.entries
-        .map((e) => {'en': e.value['en']!, 'ar': e.value['ar']!})
-        .toList();
-
-    areas = AppLookupTables.areas.entries
-        .map((e) => {'en': e.value['en']!, 'ar': e.value['ar']!})
-        .toList();
+ 
+  Future<void> _loadAreas() async {
+    setState(() => _isLoadingAreas = true);
+    try {
+      final response = await _dio.get('/PatientBooking/areas');
+      final list = response.data as List;
+      setState(() => _rawAreas = list.map((e) => e.toString()).toList());
+    } catch (_) {
+    } finally {
+      setState(() => _isLoadingAreas = false);
+    }
   }
-
+ 
+  Future<void> _loadSpecialties(String areaEn) async {
+    setState(() {
+      _isLoadingSpecialties = true;
+      _rawSpecialties = [];
+      _selectedSpecialtyKey = null;
+      doctors = [];
+      selectedDoctor = null;
+    });
+    try {
+      final response = await _dio.get(
+        '/PatientBooking/specialties',
+        queryParameters: {'area': areaEn},
+      );
+      final list = response.data as List;
+      setState(() => _rawSpecialties = list.map((e) => e.toString()).toList());
+    } catch (_) {
+    } finally {
+      setState(() => _isLoadingSpecialties = false);
+    }
+  }
+ 
+  Future<void> _loadDoctors(String areaEn, String specialtyEn) async {
+    setState(() {
+      _isLoadingDoctors = true;
+      doctors = [];
+      selectedDoctor = null;
+    });
+    try {
+      final response = await _dio.get(
+        '/PatientBooking/doctors',
+        queryParameters: {'area': areaEn, 'specialty': specialtyEn},
+      );
+      final list = response.data as List;
+      setState(
+        () => doctors = list.map((e) => e as Map<String, dynamic>).toList(),
+      );
+    } catch (_) {
+    } finally {
+      setState(() => _isLoadingDoctors = false);
+    }
+  }
+ 
   bool get _isValid =>
-      selectedArea != null &&
-      selectedSpecialty != null &&
+      _selectedAreaKey != null &&
+      _selectedSpecialtyKey != null &&
       selectedDoctor != null &&
       selectedDate != null &&
-      selectedReason != null;
-
-  String _formatDate(DateTime date) {
-    return DateFormat.yMMMMd(LocaleHelper.currentLanguage).format(date);
-  }
-
+      selectedReasonKey != null;
+ 
+  String _formatDate(DateTime date) =>
+      DateFormat.yMMMMd(LocaleHelper.currentLanguage).format(date);
+ 
   String _normalize(String input) {
     return input
         .replaceAll(RegExp(r'[إأآا]'), 'ا')
@@ -71,70 +166,14 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
         .replaceAll('ـ', '')
         .toLowerCase();
   }
-
-  void _filterDoctors() {
-    if (selectedArea == null || selectedSpecialty == null) return;
-
-    filteredDoctors = doctors.where((doc) {
-      final specialtyTexts = AppLookupTables.specialties.entries
-          .firstWhere((e) =>
-              e.value['en'] == selectedSpecialty!['en'] ||
-              e.value['ar'] == selectedSpecialty!['ar'])
-          .value;
-
-      final areaTexts = AppLookupTables.areas.entries
-          .firstWhere((e) =>
-              e.value['en'] == selectedArea!['en'] ||
-              e.value['ar'] == selectedArea!['ar'])
-          .value;
-
-      return (doc.specialty == specialtyTexts['en'] ||
-              doc.specialty == specialtyTexts['ar']) &&
-          (doc.area == areaTexts['en'] || doc.area == areaTexts['ar']);
-    }).toList();
-
-    selectedDoctor = null;
-  }
-
-  void _onDoctorTap() {
-    if (selectedSpecialty != null && filteredDoctors.isNotEmpty) {
-      _showSelectionSheet(
-        title: 'select_doctor',
-        items: filteredDoctors
-            .map((e) => {
-                  'en': e.name,
-                  'ar': e.name,
-                  'hospital': e.hospital,
-                  'image': e.image ?? '',
-                  'id': e.id,
-                })
-            .toList(),
-        onSelect: (v) {
-          setState(() {
-            selectedDoctor = filteredDoctors.firstWhere(
-              (d) => d.id == v['id'],
-            );
-          });
-        },
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocaleHelper.tr('please_select_specialty_first')),
-        ),
-      );
-    }
-  }
-
+ 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-
+ 
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (_, __, ___) {
-        _loadAreasAndSpecialties();
-
         return Directionality(
           textDirection: LocaleHelper.isRTL()
               ? ui.TextDirection.rtl
@@ -150,68 +189,102 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
             body: ListView(
               padding: EdgeInsets.all(r.w(16)),
               children: [
+                // ── Area ──────────────────────────────────────────────────
                 _buildSelectionCard(
                   title: 'select_area',
-                  value: selectedArea == null
-                      ? null
-                      : LocaleHelper.isRTL()
-                          ? selectedArea!['ar']
-                          : selectedArea!['en'],
-                  onTap: () {
-                    _showSelectionSheet(
-                      title: 'select_area',
-                      items: areas,
-                      onSelect: (v) {
-                        setState(() {
-                          selectedArea = v;
-                          _filterDoctors();
-                        });
-                      },
-                    );
-                  },
-                ),
-
-                _buildSelectionCard(
-                  title: 'select_specialty',
-                  value: selectedSpecialty == null
-                      ? null
-                      : LocaleHelper.isRTL()
-                          ? selectedSpecialty!['ar']
-                          : selectedSpecialty!['en'],
-                  onTap: selectedArea == null
+                  value: _selectedAreaDisplay,
+                  isLoading: _isLoadingAreas,
+                  onTap: _rawAreas.isEmpty
                       ? null
                       : () {
+                          final items = _rawAreas.map((enValue) {
+                            final key = _areaEnToKey(enValue);
+                            final entry = AppLookupTables.areas[key];
+                            return <String, String>{
+                              'key': key,
+                              'en': entry?['en'] ?? enValue,
+                              'ar': entry?['ar'] ?? enValue,
+                            };
+                          }).toList();
+ 
                           _showSelectionSheet(
-                            title: 'select_specialty',
-                            items: specialties,
+                            title: 'select_area',
+                            items: items,
                             onSelect: (v) {
-                              setState(() {
-                                selectedSpecialty = v;
-                                _filterDoctors();
-                              });
+                              setState(() => _selectedAreaKey = v['key']);
+                              _loadSpecialties(v['en']!);
                             },
                           );
                         },
                 ),
-
+ 
+                _buildSelectionCard(
+                  title: 'select_specialty',
+                  value: _selectedSpecialtyDisplay,
+                  isLoading: _isLoadingSpecialties,
+                  onTap: _selectedAreaKey == null || _rawSpecialties.isEmpty
+                      ? null
+                      : () {
+                          final items = _rawSpecialties.map((enValue) {
+                            final key = _specialtyEnToKey(enValue);
+                            final entry = AppLookupTables.specialties[key];
+                            return <String, String>{
+                              'key': key,
+                              'en': entry?['en'] ?? enValue,
+                              'ar': entry?['ar'] ?? enValue,
+                            };
+                          }).toList();
+ 
+                          _showSelectionSheet(
+                            title: 'select_specialty',
+                            items: items,
+                            onSelect: (v) {
+                              setState(() => _selectedSpecialtyKey = v['key']);
+                              _loadDoctors(_selectedAreaEn!, v['en']!);
+                            },
+                          );
+                        },
+                ),
+ 
                 _buildSelectionCard(
                   title: 'select_doctor',
-                  value: selectedDoctor == null
+                  value: selectedDoctor?['fullName'],
+                  isLoading: _isLoadingDoctors,
+                  onTap: _selectedSpecialtyKey == null || doctors.isEmpty
                       ? null
-                      : selectedDoctor!.name,
-                  onTap: _onDoctorTap,
+                      : () => _showSelectionSheet(
+                            title: 'select_doctor',
+                            items: doctors.map((d) {
+                              final areaEn = (d['area'] ?? '').toString();
+                              final areaLocalized = _localizeAreaText(areaEn);
+                              return <String, String>{
+                                'key': (d['doctorId'] ?? '').toString(),
+                                'en': (d['fullName'] ?? '').toString(),
+                                'ar': (d['fullName'] ?? '').toString(),
+                                'hospital': areaLocalized,
+                                'id': (d['doctorId'] ?? '').toString(),
+                              };
+                            }).toList(),
+                            onSelect: (v) {
+                              setState(() {
+                                selectedDoctor = doctors.firstWhere(
+                                  (d) =>
+                                      (d['doctorId']?.toString() ?? '') ==
+                                      v['id'],
+                                  orElse: () => doctors.first,
+                                );
+                              });
+                            },
+                          ),
                 ),
-
+ 
                 _buildSelectionCard(
                   title: 'select_date',
-                  value: selectedDate == null
-                      ? null
-                      : _formatDate(selectedDate!),
+                  value: selectedDate == null ? null : _formatDate(selectedDate!),
                   onTap: _pickDate,
                 ),
-
+ 
                 SizedBox(height: r.h(12)),
-
                 Text(
                   LocaleHelper.tr('reason_for_visit'),
                   style: TextStyle(
@@ -220,15 +293,17 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                     color: Theme.of(context).primaryColor,
                   ),
                 ),
-
                 SizedBox(height: r.h(12)),
-
+ 
                 ...AppLookupTables.reasons.entries.map((entry) {
                   final rKey = entry.key;
-                  final selected = selectedReason == rKey;
-
+                  final selected = selectedReasonKey == rKey;
+                  final label = LocaleHelper.isRTL()
+                      ? entry.value['ar']!
+                      : entry.value['en']!;
+ 
                   return _PressableCard(
-                    onTap: () => setState(() => selectedReason = rKey),
+                    onTap: () => setState(() => selectedReasonKey = rKey),
                     child: Container(
                       margin: EdgeInsets.only(bottom: r.h(6)),
                       padding: EdgeInsets.all(r.w(14)),
@@ -247,9 +322,7 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                           SizedBox(width: r.w(12)),
                           Expanded(
                             child: Text(
-                              LocaleHelper.isRTL()
-                                  ? entry.value['ar']!
-                                  : entry.value['en']!,
+                              label,
                               style: TextStyle(
                                 color: selected ? Colors.white : Colors.blue,
                                 fontWeight: FontWeight.w600,
@@ -261,27 +334,38 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                       ),
                     ),
                   );
-                }).toList(),
-
+                }),
+ 
                 SizedBox(height: r.h(24)),
-
+ 
                 _PressableCard(
-                  onTap: _isValid ? _confirmBooking : null,
+                  onTap: (_isValid && !_isSubmitting) ? _confirmBooking : null,
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: r.h(14)),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: _isValid ? Colors.blue : Colors.grey[400],
+                      color: (_isValid && !_isSubmitting)
+                          ? Colors.blue
+                          : Colors.grey[400],
                       borderRadius: BorderRadius.circular(r.w(14)),
                     ),
-                    child: Text(
-                      LocaleHelper.tr('confirm_booking'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: r.sp(14),
-                      ),
-                    ),
+                    child: _isSubmitting
+                        ? SizedBox(
+                            height: r.h(20),
+                            width: r.w(20),
+                            child: const CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            LocaleHelper.tr('confirm_booking'),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: r.sp(14),
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -291,14 +375,14 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
       },
     );
   }
-
+ 
   Widget _buildSelectionCard({
     required String title,
     required String? value,
     required VoidCallback? onTap,
+    bool isLoading = false,
   }) {
     final r = Responsive(context);
-
     return _PressableCard(
       onTap: onTap,
       child: Container(
@@ -312,195 +396,171 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              value ?? LocaleHelper.tr(title),
-              style: TextStyle(
-                color: value == null ? Colors.grey : Colors.black87,
-                fontSize: r.sp(14),
-              ),
-            ),
-            Icon(Icons.arrow_drop_down, color: Colors.grey),
+            isLoading
+                ? SizedBox(
+                    height: r.h(18),
+                    width: r.w(18),
+                    child: const CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Expanded(
+                    child: Text(
+                      value ?? LocaleHelper.tr(title),
+                      style: TextStyle(
+                        color: value == null ? Colors.grey : Colors.black87,
+                        fontSize: r.sp(14),
+                      ),
+                    ),
+                  ),
+            const Icon(Icons.arrow_drop_down, color: Colors.grey),
           ],
         ),
       ),
     );
   }
-
-
-
+ 
   void _showSelectionSheet({
-  required String title,
-  required List<dynamic> items,
-  required Function(dynamic) onSelect,
-}) {
-  final r = Responsive(context);
-  List<dynamic> filtered = List.from(items);
-  TextEditingController searchCtrl = TextEditingController();
-
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black54, 
-    builder: (_) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.pop(context), 
-        child: StatefulBuilder(
-          builder: (context, setModal) {
-            final bottomPadding =
-                MediaQuery.of(context).viewInsets.bottom;
-
-            return Directionality(
-              textDirection: LocaleHelper.getTextDirection(),
-              child: GestureDetector(
-                onTap: () {}, 
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: bottomPadding),
-                  child: DraggableScrollableSheet(
-                    initialChildSize: 0.55,
-                    minChildSize: 0.3,
-                    maxChildSize: 0.9,
-                    builder: (_, controller) => Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(r.w(20)),
+    required String title,
+    required List<Map<String, String>> items,
+    required Function(Map<String, String>) onSelect,
+  }) {
+    final r = Responsive(context);
+    List<Map<String, String>> filtered = List.from(items);
+    final searchCtrl = TextEditingController();
+ 
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.pop(context),
+          child: StatefulBuilder(
+            builder: (context, setModal) {
+              final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+              return Directionality(
+                textDirection: LocaleHelper.getTextDirection(),
+                child: GestureDetector(
+                  onTap: () {},
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottomPadding),
+                    child: DraggableScrollableSheet(
+                      initialChildSize: 0.55,
+                      minChildSize: 0.3,
+                      maxChildSize: 0.9,
+                      builder: (_, controller) => Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(r.w(20)),
+                          ),
                         ),
-                      ),
-                      padding: EdgeInsets.all(r.w(16)),
-                      child: Column(
-                        children: [
-                          /// 🔹 Handle
-                          Container(
-                            width: r.w(50),
-                            height: r.h(5),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade300,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          Text(
-                            LocaleHelper.tr(title),
-                            style: TextStyle(
-                              fontSize: r.sp(18),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          TextField(
-                            controller: searchCtrl,
-                            textAlign: LocaleHelper.isRTL()
-                                ? TextAlign.right
-                                : TextAlign.left,
-                            decoration: InputDecoration(
-                              hintText: LocaleHelper.tr('search'),
-                              prefixIcon: const Icon(Icons.search),
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(r.w(12)),
+                        padding: EdgeInsets.all(r.w(16)),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: r.w(50),
+                              height: r.h(5),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade300,
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            onChanged: (value) {
-                              setModal(() {
-                                filtered = items.where((e) {
-                                  final text = LocaleHelper.isRTL()
-                                      ? (e['ar'] ?? e['en'] ?? '')
-                                      : (e['en'] ?? e['ar'] ?? '');
-
-                                  return _normalize(text).contains(
-                                    _normalize(value),
-                                  );
-                                }).toList();
-                              });
-                            },
-                          ),
-
-                          SizedBox(height: r.h(12)),
-
-                          Expanded(
-                            child: filtered.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      LocaleHelper.tr('noResultsFound'),
-                                      style: TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: r.sp(14),
+                            SizedBox(height: r.h(12)),
+                            Text(
+                              LocaleHelper.tr(title),
+                              style: TextStyle(
+                                fontSize: r.sp(18),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: r.h(12)),
+                            TextField(
+                              controller: searchCtrl,
+                              decoration: InputDecoration(
+                                hintText: LocaleHelper.tr('search'),
+                                prefixIcon: const Icon(Icons.search),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(r.w(12)),
+                                ),
+                              ),
+                              onChanged: (value) {
+                                setModal(() {
+                                  filtered = items.where((e) {
+                                    // البحث حسب لغة الابلكيشن
+                                    final text = LocaleHelper.isRTL()
+                                        ? (e['ar'] ?? e['en'] ?? '')
+                                        : (e['en'] ?? e['ar'] ?? '');
+                                    return _normalize(text)
+                                        .contains(_normalize(value));
+                                  }).toList();
+                                });
+                              },
+                            ),
+                            SizedBox(height: r.h(12)),
+                            Expanded(
+                              child: filtered.isEmpty
+                                  ? Center(
+                                      child: Text(
+                                        LocaleHelper.tr('noResultsFound'),
+                                        style: TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: r.sp(14),
+                                        ),
                                       ),
+                                    )
+                                  : ListView.separated(
+                                      controller: controller,
+                                      itemCount: filtered.length,
+                                      separatorBuilder: (_, __) =>
+                                          Divider(color: Colors.grey.shade300),
+                                      itemBuilder: (_, index) {
+                                        final s = filtered[index];
+ 
+                                        // نعرض النص حسب لغة الابلكيشن
+                                        final displayText = LocaleHelper.isRTL()
+                                            ? (s['ar'] ?? s['en'] ?? '')
+                                            : (s['en'] ?? s['ar'] ?? '');
+ 
+                                        final hasHospital =
+                                            s.containsKey('hospital') &&
+                                                s['hospital']!.isNotEmpty;
+ 
+                                        return ListTile(
+                                          leading: s.containsKey('id')
+                                              ? const CircleAvatar(
+                                                  backgroundImage: AssetImage(
+                                                    'images/doctor_avatar.png',
+                                                  ),
+                                                )
+                                              : null,
+                                          title: Text(displayText),
+                                          subtitle: hasHospital
+                                              ? Text(s['hospital']!)
+                                              : null,
+                                          onTap: () {
+                                            Navigator.pop(context);
+                                            onSelect(s);
+                                          },
+                                        );
+                                      },
                                     ),
-                                  )
-                                : ListView.separated(
-                                    controller: controller,
-                                    itemCount: filtered.length,
-                                    separatorBuilder: (_, __) =>
-                                        Divider(color: Colors.grey.shade300),
-                                    itemBuilder: (_, index) {
-                                      final s = filtered[index];
-
-                                      final text = LocaleHelper.isRTL()
-                                          ? (s['ar'] ?? s['en'] ?? '')
-                                          : (s['en'] ?? s['ar'] ?? '');
-
-                                      final isDoctor = s.containsKey('image');
-
-                                      return ListTile(
-                                        leading: isDoctor
-                                            ? CircleAvatar(
-                                                backgroundImage:
-                                                    (s['image'] ?? '')
-                                                            .toString()
-                                                            .isNotEmpty
-                                                        ? (s['image']
-                                                                .toString()
-                                                                .startsWith(
-                                                                    'http')
-                                                            ? NetworkImage(
-                                                                s['image'])
-                                                            : FileImage(
-                                                                File(
-                                                                    s['image'])))
-                                                        : const AssetImage(
-                                                                "images/doctor_avatar.png")
-                                                            as ImageProvider,
-                                              )
-                                            : null,
-
-                                        title: Text(text),
-
-                                        subtitle: s['hospital'] != null
-                                            ? Text(s['hospital'])
-                                            : null,
-
-                                        onTap: () {
-                                          Navigator.pop(context);
-                                          onSelect(s);
-                                        },
-                                      );
-                                    },
-                                  ),
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-      );
-    },
-  );
-}
-
-
-
-
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+ 
   void _pickDate() async {
     final date = await showDatePicker(
       context: context,
@@ -509,67 +569,61 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
       lastDate: DateTime(2030),
       locale: LocaleHelper.currentLocale,
     );
-
     if (date != null) setState(() => selectedDate = date);
   }
-
-  void _confirmBooking() async {
-    if (!_isValid || selectedDoctor == null) return;
-
-    final service = PatientAppointmentsService();
-
-    final reasonText = LocaleHelper.isRTL()
-        ? AppLookupTables.reasons[selectedReason]!['ar']
-        : AppLookupTables.reasons[selectedReason]!['en'];
-
-    await service.addAppointment(
-      patientId: widget.patientId,
-      doctorId: selectedDoctor!.id,
-      appointmentDate: selectedDate!,
-      reasonForVisit: reasonText!,
-    );
-
-   
-
-   final current = List<AppointmentModel>.from(
-  PatientAppointmentsNotifier.appointments.value,
-);
-
-current.add(
-  AppointmentModel(
-    appointmentId: service.generateShortAppointmentId(),
-    patientId: widget.patientId,
-    doctorId: selectedDoctor!.id,
-    date: selectedDate!,
-    reasonForVisit: reasonText!,
-    status: AppointmentStatus.pending,
-    isCanceled: false,
-    createdAt: DateTime.now(),
-  ),
-);
-
-PatientAppointmentsNotifier.appointments.value = current;
-
-    Navigator.pop(context, true);
+ 
+  Future<void> _confirmBooking() async {
+    if (!_isValid || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+ 
+    final reasonEn = AppLookupTables.reasons[selectedReasonKey!]?['en']
+        ?? selectedReasonKey!;
+ 
+    try {
+      final data = {
+        "doctorId": selectedDoctor!['doctorId'],
+        "appointmentDate": selectedDate!.toIso8601String().split('T')[0],
+        "reasonForVisit": reasonEn,
+        "area": _selectedAreaEn,
+        "specialty": _selectedSpecialtyEn,
+      };
+ 
+      await _dio.post('/PatientBooking', data: data);
+ 
+      if (mounted) {
+        context
+            .read<AppointmentsCubit>()
+            .loadPatientAppointments(widget.patientId);
+        Navigator.pop(context);
+      }
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] ?? 'Booking failed';
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 }
-
+ 
+ 
 class _PressableCard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   const _PressableCard({required this.child, this.onTap});
-
+ 
   @override
   State<_PressableCard> createState() => _PressableCardState();
 }
-
+ 
 class _PressableCardState extends State<_PressableCard> {
   bool _pressed = false;
-
+ 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-
     return GestureDetector(
       onTapDown: (_) {
         if (widget.onTap != null) setState(() => _pressed = true);
@@ -586,18 +640,13 @@ class _PressableCardState extends State<_PressableCard> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 40),
-        transform:
-            _pressed ? (Matrix4.identity()..scale(0.97)) : Matrix4.identity(),
+        transform: _pressed
+            ? (Matrix4.identity()..scale(0.97))
+            : Matrix4.identity(),
         margin: EdgeInsets.only(bottom: r.h(8)),
         child: widget.child,
       ),
     );
   }
 }
-
-
-
-
-
-
-
+ 

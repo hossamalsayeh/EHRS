@@ -113,5 +113,3 @@ class MedicalTopTabs extends StatelessWidget {
   }
 }
 
-
-
