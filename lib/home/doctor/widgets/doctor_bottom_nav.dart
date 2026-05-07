@@ -21,11 +21,11 @@ class DoctorBottomNav extends StatelessWidget {
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
-    final navHeight = isLandscape ? resp.h(72) : resp.h(64);
-    final pillH = isLandscape ? resp.h(52) : resp.h(46);
-    final iconSize = isLandscape ? resp.sp(22) : resp.sp(22);
+    final navHeight = isLandscape ? resp.sp(60) : resp.sp(70);
+    final pillH = isLandscape ? resp.sp(55) : resp.sp(60);
+    final iconSize = isLandscape ? resp.sp(18) : resp.sp(22);
     final fontSize = isLandscape ? resp.sp(10) : resp.sp(10);
-    final pillW = resp.w(56);
+    final pillW = resp.w(64);
 
     return ValueListenableBuilder<String>(
       valueListenable: LocaleHelper.languageNotifier,

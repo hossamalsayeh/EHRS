@@ -106,8 +106,15 @@ class PatientDashboardPage extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: context.read<AppointmentsCubit>(),
+                                  builder: (_) => MultiBlocProvider(
+                                    providers: [
+                                      BlocProvider.value(
+                                        value: context.read<AppointmentsCubit>(),
+                                      ),
+                                      BlocProvider.value(
+                                        value: context.read<PatientDashboardCubit>(),
+                                      ),
+                                    ],
                                     child: PatientAppointmentsPage(
                                         patientId: patientId),
                                   ),
@@ -173,5 +180,13 @@ class PatientDashboardPage extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
+
 
 

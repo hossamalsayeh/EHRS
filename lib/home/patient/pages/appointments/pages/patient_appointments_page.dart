@@ -1,4 +1,3 @@
-
 import 'dart:ui' as ui;
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/cubits/patient/patient_dashboard_cubit.dart';
@@ -11,29 +10,27 @@ import 'package:ehr_app/cubits/appointments/appointments_cubit.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/home/patient/pages/appointments/widgets/appointment_card.dart';
 import 'patient_booking_page.dart';
- 
+
 class PatientAppointmentsPage extends StatefulWidget {
   final String patientId;
   const PatientAppointmentsPage({super.key, required this.patientId});
- 
+
   @override
   State<PatientAppointmentsPage> createState() =>
       _PatientAppointmentsPageState();
 }
- 
+
 class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
     with SingleTickerProviderStateMixin {
   late AnimationController _buttonController;
   late Animation<double> _buttonScale;
- 
+
   @override
   void initState() {
     super.initState();
- 
-    context
-        .read<AppointmentsCubit>()
-        .loadPatientAppointments(widget.patientId);
- 
+
+    context.read<AppointmentsCubit>().loadPatientAppointments(widget.patientId);
+
     _buttonController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 100),
@@ -41,19 +38,19 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
       upperBound: 1.0,
       value: 1.0,
     );
- 
+
     _buttonScale = CurvedAnimation(
       parent: _buttonController,
       curve: Curves.easeOut,
     );
   }
- 
+
   @override
   void dispose() {
     _buttonController.dispose();
     super.dispose();
   }
- 
+
   String _localizedReason(String serverText) {
     final entry = AppLookupTables.reasons.entries.firstWhere(
       (e) => e.value['en'] == serverText || e.value['ar'] == serverText,
@@ -61,12 +58,12 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
     );
     return LocaleHelper.isRTL() ? entry.value['ar']! : entry.value['en']!;
   }
- 
+
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-    final buttonSize = r.w(60);
- 
+    final buttonSize = r.sp(60);
+
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (_, __, ___) {
@@ -99,15 +96,15 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                       child: CircularProgressIndicator(strokeWidth: r.w(2.5)),
                     );
                   }
- 
+
                   if (state is AppointmentsError) {
                     return Center(child: Text(state.message));
                   }
- 
+
                   if (state is AppointmentsLoaded) {
                     final upcoming = state.upcoming;
                     final past = state.past;
- 
+
                     if (upcoming.isEmpty && past.isEmpty) {
                       return Center(
                         child: Text(
@@ -119,7 +116,7 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                         ),
                       );
                     }
- 
+
                     return ListView(
                       children: [
                         ...upcoming.map((item) {
@@ -136,15 +133,15 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                             canCancel: canCancel,
                             onCancel: canCancel
                                 ? () => context
-                                    .read<AppointmentsCubit>()
-                                    .cancelAppointment(
-                                      appointmentId: item.appointmentId,
-                                      patientId: widget.patientId,
-                                    )
+                                      .read<AppointmentsCubit>()
+                                      .cancelAppointment(
+                                        appointmentId: item.appointmentId,
+                                        patientId: widget.patientId,
+                                      )
                                 : null,
                           );
                         }),
- 
+
                         if (upcoming.isNotEmpty && past.isNotEmpty)
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: r.h(20)),
@@ -153,22 +150,24 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                               color: Colors.grey.shade300,
                             ),
                           ),
- 
-                        ...past.map((item) => AppointmentCard(
-                              doctorId: item.doctorId,
-                              doctorName: item.doctorName,
-                              doctorProfilePicture: item.doctorProfilePicture,
-                              hospital: null,
-                              specialty: null,
-                              date: item.date,
-                              reason: _localizedReason(item.reasonForVisit),
-                              canCancel: false,
-                              onCancel: null,
-                            )),
+
+                        ...past.map(
+                          (item) => AppointmentCard(
+                            doctorId: item.doctorId,
+                            doctorName: item.doctorName,
+                            doctorProfilePicture: item.doctorProfilePicture,
+                            hospital: null,
+                            specialty: null,
+                            date: item.date,
+                            reason: _localizedReason(item.reasonForVisit),
+                            canCancel: false,
+                            onCancel: null,
+                          ),
+                        ),
                       ],
                     );
                   }
- 
+
                   return const SizedBox();
                 },
               ),
@@ -179,56 +178,69 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
     );
   }
 
-
-
   Widget _buildAddButton(Responsive r, double size) {
-  return GestureDetector(
-    onTapDown: (_) => _buttonController.reverse(),
-    onTapUp: (_) async {
-      _buttonController.forward();
 
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MultiBlocProvider(
-            providers: [
-              BlocProvider.value(
-                value: context.read<AppointmentsCubit>(),
-              ),
-              BlocProvider.value(
-                value: context.read<PatientDashboardCubit>(),
-              ),
-            ],
-            child: PatientBookingPage(patientId: widget.patientId),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    return GestureDetector(
+      onTapDown: (_) => _buttonController.reverse(),
+      onTapUp: (_) async {
+        _buttonController.forward();
+
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: context.read<AppointmentsCubit>()),
+                BlocProvider.value(
+                  value: context.read<PatientDashboardCubit>(),
+                ),
+              ],
+              child: PatientBookingPage(patientId: widget.patientId),
+            ),
           ),
+        );
+
+        if (mounted) {
+          context.read<PatientDashboardCubit>().load();
+        }
+      },
+      onTapCancel: () => _buttonController.forward(),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppTheme.primaryColor,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primaryColor.withOpacity(0.35),
+              blurRadius: r.w(12),
+              offset: Offset(0, r.h(5)),
+            ),
+          ],
         ),
-      );
-
-      if (mounted) {
-        context.read<PatientDashboardCubit>().load();
-      }
-    },
-    onTapCancel: () => _buttonController.forward(),
-    child: Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppTheme.primaryColor,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.35),
-            blurRadius: r.w(12),
-            offset: Offset(0, r.h(5)),
-          ),
-        ],
+        child: Center(
+          child: Icon(Icons.add, color: Colors.white, size: r.sp(30)),
+        ),
       ),
-      child: Center(
-        child: Icon(Icons.add, color: Colors.white, size: r.sp(30)),
-      ),
-    ),
-  );
+    );
+  }
 }
-
-}
-

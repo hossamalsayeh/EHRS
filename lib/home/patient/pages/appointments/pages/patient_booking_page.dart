@@ -1,6 +1,6 @@
-
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
+import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/network/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,17 +25,19 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
   List<String> _rawSpecialties = [];
   List<Map<String, dynamic>> doctors = [];
  
-  String? _selectedAreaKey;      
-  String? _selectedSpecialtyKey; 
+  String? _selectedAreaKey;
+  String? _selectedSpecialtyKey;
   Map<String, dynamic>? selectedDoctor;
  
   DateTime? selectedDate;
-  String? selectedReasonKey; 
+  String? selectedReasonKey;
  
   bool _isLoadingAreas = false;
   bool _isLoadingSpecialties = false;
   bool _isLoadingDoctors = false;
   bool _isSubmitting = false;
+ 
+  OverlayEntry? _overlay;
  
   String? get _selectedAreaEn {
     if (_selectedAreaKey == null) return null;
@@ -44,7 +46,8 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
  
   String? get _selectedSpecialtyEn {
     if (_selectedSpecialtyKey == null) return null;
-    return AppLookupTables.specialties[_selectedSpecialtyKey]?['en'] ?? _selectedSpecialtyKey;
+    return AppLookupTables.specialties[_selectedSpecialtyKey]?['en'] ??
+        _selectedSpecialtyKey;
   }
  
   String? get _selectedAreaDisplay {
@@ -87,10 +90,94 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
         : (found.value['en'] ?? enValue);
   }
  
+  String? _buildPictureUrl(dynamic raw) {
+    if (raw == null) return null;
+    final str = raw.toString().trim();
+    if (str.isEmpty) return null;
+    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    if (str.startsWith('/')) return 'http://192.168.1.17:5175$str';
+    return null;
+  }
+ 
   @override
   void initState() {
     super.initState();
     _loadAreas();
+  }
+ 
+  @override
+  void dispose() {
+    _overlay?.remove();
+    _overlay = null;
+    super.dispose();
+  }
+ 
+  void _showMessage(String text) {
+    _overlay?.remove();
+ 
+    _overlay = OverlayEntry(
+      builder: (context) {
+        final isArabic = LocaleHelper.currentLanguage == 'ar';
+        final textDirection =
+            isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr;
+ 
+        return Positioned(
+          top: MediaQuery.of(context).padding.top + 12,
+          left: 16,
+          right: 16,
+          child: Directionality(
+            textDirection: textDirection,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xff1E1E1E),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    )
+                  ],
+                ),
+                child: Row(
+                  textDirection: textDirection,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xffFF4D4F),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        text,
+                        textAlign:
+                            isArabic ? TextAlign.right : TextAlign.left,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+ 
+    Overlay.of(context).insert(_overlay!);
+ 
+    Future.delayed(const Duration(seconds: 3), () {
+      _overlay?.remove();
+      _overlay = null;
+    });
   }
  
   Future<void> _loadAreas() async {
@@ -189,7 +276,6 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
             body: ListView(
               padding: EdgeInsets.all(r.w(16)),
               children: [
-                // ── Area ──────────────────────────────────────────────────
                 _buildSelectionCard(
                   title: 'select_area',
                   value: _selectedAreaDisplay,
@@ -249,6 +335,8 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                 _buildSelectionCard(
                   title: 'select_doctor',
                   value: selectedDoctor?['fullName'],
+                  leadingPicture:
+                      _buildPictureUrl(selectedDoctor?['profilePicture']),
                   isLoading: _isLoadingDoctors,
                   onTap: _selectedSpecialtyKey == null || doctors.isEmpty
                       ? null
@@ -257,12 +345,16 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                             items: doctors.map((d) {
                               final areaEn = (d['area'] ?? '').toString();
                               final areaLocalized = _localizeAreaText(areaEn);
+                              final picUrl =
+                                  _buildPictureUrl(d['profilePicture']);
+ 
                               return <String, String>{
                                 'key': (d['doctorId'] ?? '').toString(),
                                 'en': (d['fullName'] ?? '').toString(),
                                 'ar': (d['fullName'] ?? '').toString(),
                                 'hospital': areaLocalized,
                                 'id': (d['doctorId'] ?? '').toString(),
+                                if (picUrl != null) 'picture': picUrl,
                               };
                             }).toList(),
                             onSelect: (v) {
@@ -280,7 +372,9 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
  
                 _buildSelectionCard(
                   title: 'select_date',
-                  value: selectedDate == null ? null : _formatDate(selectedDate!),
+                  value: selectedDate == null
+                      ? null
+                      : _formatDate(selectedDate!),
                   onTap: _pickDate,
                 ),
  
@@ -308,9 +402,10 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                       margin: EdgeInsets.only(bottom: r.h(6)),
                       padding: EdgeInsets.all(r.w(14)),
                       decoration: BoxDecoration(
-                        color: selected ? Colors.blue : Colors.white,
+                        color:
+                            selected ? AppTheme.primaryColor : Colors.white,
                         borderRadius: BorderRadius.circular(r.w(14)),
-                        border: Border.all(color: Colors.blue),
+                        border: Border.all(color: AppTheme.primaryColor),
                       ),
                       child: Row(
                         children: [
@@ -324,7 +419,8 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                             child: Text(
                               label,
                               style: TextStyle(
-                                color: selected ? Colors.white : Colors.blue,
+                                color:
+                                    selected ? Colors.white : Colors.blue,
                                 fontWeight: FontWeight.w600,
                                 fontSize: r.sp(12),
                               ),
@@ -345,7 +441,7 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: (_isValid && !_isSubmitting)
-                          ? Colors.blue
+                          ? AppTheme.primaryColor
                           : Colors.grey[400],
                       borderRadius: BorderRadius.circular(r.w(14)),
                     ),
@@ -381,6 +477,7 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
     required String? value,
     required VoidCallback? onTap,
     bool isLoading = false,
+    String? leadingPicture,
   }) {
     final r = Responsive(context);
     return _PressableCard(
@@ -396,6 +493,16 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            if (leadingPicture != null && value != null) ...[
+              CircleAvatar(
+                radius: r.w(16),
+                backgroundImage: NetworkImage(leadingPicture),
+                onBackgroundImageError: (_, __) {},
+                backgroundColor: Colors.grey.shade200,
+                child: null,
+              ),
+              SizedBox(width: r.w(8)),
+            ],
             isLoading
                 ? SizedBox(
                     height: r.h(18),
@@ -482,13 +589,13 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                                 hintText: LocaleHelper.tr('search'),
                                 prefixIcon: const Icon(Icons.search),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(r.w(12)),
+                                  borderRadius:
+                                      BorderRadius.circular(r.w(12)),
                                 ),
                               ),
                               onChanged: (value) {
                                 setModal(() {
                                   filtered = items.where((e) {
-                                    // البحث حسب لغة الابلكيشن
                                     final text = LocaleHelper.isRTL()
                                         ? (e['ar'] ?? e['en'] ?? '')
                                         : (e['en'] ?? e['ar'] ?? '');
@@ -518,21 +625,30 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
                                       itemBuilder: (_, index) {
                                         final s = filtered[index];
  
-                                        // نعرض النص حسب لغة الابلكيشن
-                                        final displayText = LocaleHelper.isRTL()
-                                            ? (s['ar'] ?? s['en'] ?? '')
-                                            : (s['en'] ?? s['ar'] ?? '');
+                                        final displayText =
+                                            LocaleHelper.isRTL()
+                                                ? (s['ar'] ?? s['en'] ?? '')
+                                                : (s['en'] ?? s['ar'] ?? '');
  
                                         final hasHospital =
                                             s.containsKey('hospital') &&
                                                 s['hospital']!.isNotEmpty;
  
+                                        final hasPicture =
+                                            s.containsKey('picture') &&
+                                                s['picture']!.isNotEmpty;
+ 
                                         return ListTile(
                                           leading: s.containsKey('id')
-                                              ? const CircleAvatar(
-                                                  backgroundImage: AssetImage(
-                                                    'images/doctor_avatar.png',
-                                                  ),
+                                              ? CircleAvatar(
+                                                  backgroundColor:
+                                                      Colors.grey.shade200,
+                                                  backgroundImage: hasPicture
+                                                      ? NetworkImage(
+                                                              s['picture']!)
+                                                          as ImageProvider
+                                                      : const AssetImage(
+                                                          'images/doctor_avatar.png'),
                                                 )
                                               : null,
                                           title: Text(displayText),
@@ -576,8 +692,8 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
     if (!_isValid || _isSubmitting) return;
     setState(() => _isSubmitting = true);
  
-    final reasonEn = AppLookupTables.reasons[selectedReasonKey!]?['en']
-        ?? selectedReasonKey!;
+    final reasonEn =
+        AppLookupTables.reasons[selectedReasonKey!]?['en'] ?? selectedReasonKey!;
  
     try {
       final data = {
@@ -597,17 +713,17 @@ class _PatientBookingPageState extends State<PatientBookingPage> {
         Navigator.pop(context);
       }
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? 'Booking failed';
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
-      }
+      final msg = LocaleHelper.mapApiError(
+        e.response?.data is Map<String, dynamic>
+            ? e.response?.data as Map<String, dynamic>
+            : null,
+      );
+      if (mounted) _showMessage(msg);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 }
- 
  
 class _PressableCard extends StatefulWidget {
   final Widget child;
@@ -649,4 +765,6 @@ class _PressableCardState extends State<_PressableCard> {
     );
   }
 }
- 
+
+
+

@@ -1,5 +1,4 @@
 
-
 class AppointmentModel {
   final String appointmentId;
   final String patientId;
@@ -12,7 +11,7 @@ class AppointmentModel {
   final AppointmentStatus status;
   final bool isCanceled;
   final DateTime createdAt;
-
+ 
   AppointmentModel({
     required this.appointmentId,
     required this.patientId,
@@ -26,10 +25,10 @@ class AppointmentModel {
     required this.isCanceled,
     required this.createdAt,
   });
-
+ 
   factory AppointmentModel.fromPatientDto(Map<String, dynamic> json) {
     final status = _parseStatus(json['status']);
-
+ 
     return AppointmentModel(
       appointmentId: (json['appointmentId'] ?? 0).toString(),
       patientId: (json['patientId'] ?? '').toString(),
@@ -45,31 +44,29 @@ class AppointmentModel {
       createdAt: DateTime.tryParse(json['createdAt'] ?? '') ?? DateTime.now(),
     );
   }
-
-
-
-
+ 
   factory AppointmentModel.fromDoctorDto(Map<String, dynamic> json) {
-  final status = _parseStatus(json['status']);
-
-  return AppointmentModel(
-    appointmentId: (json['appointmentId'] ?? 0).toString(),
-    patientId: '',
-    patientName: json['patientName'] ?? '',
-    doctorId: '',
-    doctorName: '',
-    doctorProfilePicture: null,
-    date: DateTime.tryParse(json['appointmentDateTime'] ?? '') ?? DateTime.now(),
-    reasonForVisit: json['type'] ?? '',
-    status: status,
-    isCanceled: status == AppointmentStatus.canceled,
-    createdAt: DateTime.tryParse(json['createdAt'] ?? '') ?? DateTime.now(),
-  );
-}
-
+    final status = _parseStatus(json['status']);
+ 
+    return AppointmentModel(
+      appointmentId: (json['appointmentId'] ?? 0).toString(),
+      patientId: (json['patientId'] ?? '').toString(),
+      patientName: json['patientName'] ?? '',
+      doctorId: '',
+      doctorName: '',
+      doctorProfilePicture: null,
+      date: DateTime.tryParse(json['appointmentDateTime'] ?? '') ??
+          DateTime.now(),
+      reasonForVisit: json['type'] ?? '',
+      status: status,
+      isCanceled: status == AppointmentStatus.canceled,
+      createdAt: DateTime.tryParse(json['createdAt'] ?? '') ?? DateTime.now(),
+    );
+  }
+ 
   factory AppointmentModel.fromDashboardDto(Map<String, dynamic> json) {
     final status = _parseStatus(json['status']);
-
+ 
     return AppointmentModel(
       appointmentId: (json['appointmentId'] ?? 0).toString(),
       patientId: (json['patientId'] ?? '').toString(),
@@ -84,11 +81,11 @@ class AppointmentModel {
       createdAt: DateTime.now(),
     );
   }
-
+ 
   factory AppointmentModel.fromMap(Map<String, dynamic> json) {
     return AppointmentModel.fromPatientDto(json);
   }
-
+ 
   static String? _buildImageUrl(dynamic raw) {
     if (raw == null) return null;
     final str = raw.toString().trim();
@@ -96,29 +93,32 @@ class AppointmentModel {
     if (str.startsWith('http://') || str.startsWith('https://')) return str;
     return 'http://192.168.1.17:5175$str';
   }
-
+ 
   static AppointmentStatus _parseStatus(dynamic status) {
     if (status == null) return AppointmentStatus.pending;
-
+ 
     final s = status.toString().toLowerCase().trim();
-
+ 
     switch (s) {
       case 'completed':
         return AppointmentStatus.completed;
-
+ 
       case 'cancelled':
       case 'canceled':
         return AppointmentStatus.canceled;
-
+ 
+      case 'missed':
+        return AppointmentStatus.missed;
+ 
       case 'pending':
       case 'waiting':
         return AppointmentStatus.pending;
-
+ 
       default:
         return AppointmentStatus.pending;
     }
   }
-
+ 
   Map<String, dynamic> toMap() {
     return {
       'appointmentId': appointmentId,
@@ -132,7 +132,7 @@ class AppointmentModel {
       'createdAt': createdAt.toIso8601String(),
     };
   }
-
+ 
   AppointmentModel copyWith({
     String? appointmentId,
     String? patientId,
@@ -162,11 +162,13 @@ class AppointmentModel {
     );
   }
 }
-
+ 
 enum AppointmentStatus {
   pending,
   completed,
   canceled,
+  missed, 
 }
+
 
 

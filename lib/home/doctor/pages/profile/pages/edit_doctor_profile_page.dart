@@ -48,12 +48,6 @@ String _formatDoctorName(String name) {
 
 
 
-
-
-
-
-
-
   @override
   void initState() {
     super.initState();
@@ -588,8 +582,8 @@ Widget _buildTextField(
                     ),
                     child: _saving
                         ? SizedBox(
-                            height: resp.h(18),
-                            width: resp.h(18),
+                            height: resp.sp(18),
+                            width: resp.sp(18),
                             child: const CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
@@ -598,7 +592,7 @@ Widget _buildTextField(
                         : Text(
                             LocaleHelper.tr('save'),
                             style: TextStyle(
-                              fontSize: resp.sp(14),
+                              fontSize: resp.sp(18),
                               color: Colors.white,
                             ),
                           ),

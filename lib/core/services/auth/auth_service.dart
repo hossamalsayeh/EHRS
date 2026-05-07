@@ -2,7 +2,7 @@
 import 'package:dio/dio.dart';
 import 'package:ehr_app/core/config/app_config.dart';
 import 'package:ehr_app/core/session/auth_session.dart';
- 
+
 class AuthService {
   final Dio _dio;
  
@@ -29,7 +29,6 @@ class AuthService {
       error: true,
       logPrint: (o) {
         assert(() {
-          // ignore: avoid_print
           print('AUTH DIO: $o');
           return true;
         }());
@@ -117,44 +116,45 @@ class AuthService {
       'specialization': specialization,
     });
   }
- 
-  Future<bool> sendResetCode({required String email}) async {
-    try {
-      final res =
-          await _dio.post('/Auth/forgot-password', data: {'email': email});
-      final data = res.data;
-      if (data == true || data.toString().toLowerCase() == 'true') {
-        return true;
-      }
+
+
+Future<bool> sendResetCode({required String email}) async {
+  try {
+    final res = await _dio.post('/Auth/forgot-password', data: {'email': email});
+    return res.statusCode != null &&
+        res.statusCode! >= 200 &&
+        res.statusCode! < 300;
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 404 || e.response?.statusCode == 400) {
       return false;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404 || e.response?.statusCode == 400) {
-        return false;
-      }
-      rethrow;
     }
+    rethrow;
   }
- 
-  Future<String?> verifyResetCode({
-    required String email,
-    required String token,
-  }) async {
-    try {
-      final res = await _dio.post('/Auth/verify-reset-code', data: {
-        'email': email,
-        'token': token,
-      });
-      final data = res.data;
-      if (data == true || data.toString().toLowerCase() == 'true') {
-        return token;
-      }
-      return null;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 400) return null;
-      rethrow;
+}
+
+
+Future<String?> verifyResetCode({
+  required String email,
+  required String token,
+}) async {
+  try {
+    final res = await _dio.post('/Auth/verify-reset-code', data: {
+      'email': email,
+      'token': token,
+    });
+    
+    if (res.statusCode != null && res.statusCode! >= 200 && res.statusCode! < 300) {
+      return token;
     }
+    return null;
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 400) return null;
+    rethrow;
   }
- 
+}
+
+
+
   Future<bool> resetPassword({
     required String email,
     required String token,
@@ -168,18 +168,15 @@ class AuthService {
         'newPassword': newPassword,
         'confirmPassword': confirmPassword,
       });
-      // ✅ بعض الـ APIs بترجع 200 بدون body — نعتبرها success
       return res.statusCode != null &&
           res.statusCode! >= 200 &&
           res.statusCode! < 300;
     } on DioException catch (e) {
-      // ✅ بنرمي الـ error مش بنابلعه عشان الـ cubit يعالجه
       if (e.response?.statusCode == 400) return false;
       rethrow;
     }
   }
  
-  // ✅ الـ fix الرئيسي: إضافة try/catch صح + rethrow عشان الـ cubit يشوف الـ error
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

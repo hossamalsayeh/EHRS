@@ -34,7 +34,6 @@ class _DoctorMedicalRecordsPageState extends State<DoctorMedicalRecordsPage>
   @override
   void initState() {
     super.initState();
-    // load عند أول مرة
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = context.read<MedicalRecordsCubit>().state;
       if (state is MedicalRecordsInitial) {

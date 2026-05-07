@@ -219,7 +219,7 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
         child: Row(
           children: [
             CircleAvatar(
-              radius: r.w(24),
+              radius: r.sp(22),
               backgroundImage: imageProvider,
             ),
             SizedBox(width: r.w(18)),

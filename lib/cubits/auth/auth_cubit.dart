@@ -66,6 +66,29 @@ class AuthCubit extends Cubit<AuthState> {
       if (message.contains('incorrect') || message.contains('wrong')) {
         return LocaleHelper.tr('incorrectCurrentPassword');
       }
+
+
+      // if (message.contains('already') || message.contains('exists')) {
+      if (message.contains('already') ||
+    message.contains('exists') ||
+    message.contains('duplicate') ||
+    message.contains('taken')) {
+  if (message.contains('license')) {
+    return LocaleHelper.tr('licenseAlreadyExists');
+  }
+  if (message.contains('national') || message.contains('ssn')) {
+    return LocaleHelper.tr('ssnAlreadyExists');
+  }
+  if (message.contains('email')) {
+    return LocaleHelper.tr('emailAlreadyExists');
+  }
+  if (message.contains('account')) {
+    return LocaleHelper.tr('accountAlreadyExists');
+  }
+}
+
+
+
  
       if (data['message'] != null) {
         return data['message'].toString();

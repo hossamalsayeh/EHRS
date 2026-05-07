@@ -12,7 +12,6 @@ class RecordDetailsPage extends StatelessWidget {
 
   const RecordDetailsPage({super.key, required this.record});
 
-  // 🔥 FIX IMAGE URL
   String _toFullUrl(String? path) {
     if (path == null) return '';
 
@@ -106,7 +105,6 @@ class RecordDetailsPage extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────
 
 
 class _PatientHeader extends StatefulWidget {
@@ -186,7 +184,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // ── صورة المريض ──
             CircleAvatar(
               radius: r.sp(22),
               backgroundColor: primaryColor.withOpacity(0.1),
@@ -197,7 +194,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
             ),
             SizedBox(width: r.w(12)),
 
-            // ── الاسم والـ badges ──
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,7 +212,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
                     spacing: r.w(6),
                     runSpacing: r.h(4),
                     children: [
-                      // badge الـ ID
                       Container(
                         padding: EdgeInsets.symmetric(
                             horizontal: r.w(8), vertical: r.h(4)),
@@ -249,7 +244,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
                         ),
                       ),
 
-                      // badge التاريخ
                       Container(
                         padding: EdgeInsets.symmetric(
                             horizontal: r.w(8), vertical: r.h(4)),
@@ -282,7 +276,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
               ),
             ),
 
-            // ── سهم لو في profile ──
             if (patient != null)
               Icon(Icons.arrow_forward_ios_rounded,
                   size: r.sp(14), color: Colors.grey.shade400),

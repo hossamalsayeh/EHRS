@@ -101,39 +101,79 @@ class _DoctorSurgeriesPageState extends State<DoctorSurgeriesPage>
 
             return Column(
               children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(resp.w(16),
-                      resp.h(4), resp.w(16), resp.h(12)),
-                  child: Container(
-                    height: resp.h(42),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius:
-                          BorderRadius.circular(resp.w(12)),
-                      border:
-                          Border.all(color: Colors.grey.shade400),
-                    ),
-                    child: Center(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (q) => context
-                            .read<SurgeriesCubit>()
-                            .search(q),
-                        decoration: InputDecoration(
-                          hintText:
-                              LocaleHelper.tr("searchByName"),
-                          prefixIcon: Icon(Icons.search,
-                              size: resp.sp(20)),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                              vertical: resp.h(10),
-                              horizontal: resp.w(10)),
-                        ),
-                        style: TextStyle(fontSize: resp.sp(12)),
-                      ),
-                    ),
-                  ),
-                ),
+
+
+Padding(
+  padding: EdgeInsets.fromLTRB(
+    resp.w(16),
+    resp.h(4),
+    resp.w(16),
+    resp.h(12),
+  ),
+  child: SizedBox(
+    height: resp.h(42),
+    child: TextField(
+      controller: _searchController,
+      onChanged: (q) => context
+          .read<SurgeriesCubit>()
+          .search(q),
+      decoration: InputDecoration(
+        hintText: LocaleHelper.tr("searchByName"),
+        prefixIcon: Icon(Icons.search, size: resp.sp(20)),
+        filled: true,
+        fillColor: Colors.grey.shade200,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(resp.w(12)),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          vertical: 0,
+          horizontal: resp.w(12),
+        ),
+      ),
+      style: TextStyle(fontSize: resp.sp(14)),
+    ),
+  ),
+),
+
+
+
+
+
+
+                // Padding(
+                //   padding: EdgeInsets.fromLTRB(resp.w(16),
+                //       resp.h(4), resp.w(16), resp.h(12)),
+                //   child: Container(
+                //     height: resp.h(42),
+                //     decoration: BoxDecoration(
+                //       color: Colors.grey.shade200,
+                //       borderRadius:
+                //           BorderRadius.circular(resp.w(12)),
+                //       border:
+                //           Border.all(color: Colors.grey.shade400),
+                //     ),
+                //     child: Center(
+                //       child: TextField(
+                //         controller: _searchController,
+                //         onChanged: (q) => context
+                //             .read<SurgeriesCubit>()
+                //             .search(q),
+                //         decoration: InputDecoration(
+                //           hintText:
+                //               LocaleHelper.tr("searchByName"),
+                //           prefixIcon: Icon(Icons.search,
+                //               size: resp.sp(20)),
+                //           border: InputBorder.none,
+                //           contentPadding: EdgeInsets.symmetric(
+                //               vertical: resp.h(10),
+                //               horizontal: resp.w(10)),
+                //         ),
+                //         style: TextStyle(fontSize: resp.sp(12)),
+                //       ),
+                //     ),
+                //   ),
+                // ),
                 Expanded(
                   child: filtered.isEmpty
                       ? Center(

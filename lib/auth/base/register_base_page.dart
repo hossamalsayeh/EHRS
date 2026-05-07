@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -54,88 +52,82 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
   String? extraError;
   String? passwordError;
 
+  OverlayEntry? _errorOverlay;
 
+  void _removeError() {
+    _errorOverlay?.remove();
+    _errorOverlay = null;
+  }
 
+  void _showTopError(String text) {
+    _removeError();
 
+    final overlay = Overlay.of(context);
 
-OverlayEntry? _errorOverlay;
+    _errorOverlay = OverlayEntry(
+      builder: (context) {
+        final isArabic = LocaleHelper.currentLanguage == 'ar';
+        final textDirection = isArabic ? TextDirection.rtl : TextDirection.ltr;
 
-void _removeError() {
-  _errorOverlay?.remove();
-  _errorOverlay = null;
-}
-
-void _showTopError(String text) {
-  _removeError();
-
-  final overlay = Overlay.of(context);
-
-  _errorOverlay = OverlayEntry(
-    builder: (context) {
-      final isArabic = LocaleHelper.currentLanguage == 'ar';
-      final textDirection =
-          isArabic ? TextDirection.rtl : TextDirection.ltr;
-
-      return Positioned(
-        top: MediaQuery.of(context).padding.top + 12,
-        left: 16,
-        right: 16,
-        child: Directionality(
-          textDirection: textDirection, 
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xff1C1C1E),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  )
-                ],
-              ),
-              child: Row(
-                textDirection: textDirection, 
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Color(0xffFF4D4F),
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      text,
-                      textAlign: isArabic
-                          ? TextAlign.right
-                          : TextAlign.left, 
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+        return Positioned(
+          top: MediaQuery.of(context).padding.top + 12,
+          left: 16,
+          right: 16,
+          child: Directionality(
+            textDirection: textDirection,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xff1C1C1E),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  textDirection: textDirection,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Color(0xffFF4D4F),
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        text,
+                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
 
-  overlay.insert(_errorOverlay!);
+    overlay.insert(_errorOverlay!);
 
-  Future.delayed(const Duration(seconds: 3), () {
-    _removeError();
-  });
-}
-
+    Future.delayed(const Duration(seconds: 3), () {
+      _removeError();
+    });
+  }
 
   InputDecoration fieldDecoration(String hint, Responsive responsive) {
     return InputDecoration(
@@ -173,9 +165,10 @@ void _showTopError(String text) {
             ]
           : null,
       style: TextStyle(fontSize: responsive.sp(14)),
-      decoration: fieldDecoration(hint, responsive).copyWith(
-        errorText: errorText,
-      ),
+      decoration: fieldDecoration(
+        hint,
+        responsive,
+      ).copyWith(errorText: errorText),
     );
   }
 
@@ -185,8 +178,9 @@ void _showTopError(String text) {
   }
 
   bool isValidPassword(String password) {
-    final regex =
-        RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$');
+    final regex = RegExp(
+      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
+    );
     return regex.hasMatch(password);
   }
 
@@ -253,24 +247,22 @@ void _showTopError(String text) {
     );
   }
 
-void _navigateToMainPage(String userId, UserRole role) {
-  Widget page;
-  switch (role) {
-    case UserRole.patient:
-      page = PatientMainScreen(patientId: userId);
-      break;
-    case UserRole.doctor:
-      page = DoctorMainScreen(doctorId: userId);
-      break;
+  void _navigateToMainPage(String userId, UserRole role) {
+    Widget page;
+    switch (role) {
+      case UserRole.patient:
+        page = PatientMainScreen(patientId: userId);
+        break;
+      case UserRole.doctor:
+        page = DoctorMainScreen(doctorId: userId);
+        break;
+    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+      (route) => false,
+    );
   }
-  Navigator.pushAndRemoveUntil(
-    context,
-    MaterialPageRoute(builder: (_) => page),
-    (route) => false,
-  );
-}
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +271,7 @@ void _navigateToMainPage(String userId, UserRole role) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) async {
         if (state is AuthRegisterSuccess) {
-          _showTopError("Registered Successfully");
+          _showTopError(LocaleHelper.tr('registeredSuccessfully'));
           _navigateToMainPage(state.userId, widget.role);
         }
 
@@ -287,15 +279,13 @@ void _navigateToMainPage(String userId, UserRole role) {
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
-              title: const Text('Registration Submitted'),
-              content: const Text(
-                'Your account is pending admin approval. You will be notified when approved.',
-              ),
+              title: Text(LocaleHelper.tr('registrationSubmitted')),
+              content: Text(LocaleHelper.tr('pendingApprovalMessage')),
               actions: [
                 TextButton(
                   onPressed: () =>
                       Navigator.popUntil(context, (r) => r.isFirst),
-                  child: const Text('OK'),
+                  child: Text(LocaleHelper.tr('ok')),
                 ),
               ],
             ),
@@ -311,10 +301,7 @@ void _navigateToMainPage(String userId, UserRole role) {
           textDirection: LocaleHelper.getTextDirection(),
           child: Scaffold(
             backgroundColor: Colors.grey[50],
-            appBar: AppBar(
-              elevation: 0,
-              backgroundColor: Colors.transparent,
-            ),
+            appBar: AppBar(elevation: 0, backgroundColor: Colors.transparent),
             body: GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
               child: SingleChildScrollView(
@@ -331,8 +318,11 @@ void _navigateToMainPage(String userId, UserRole role) {
                     ),
                     SizedBox(height: responsive.h(20)),
 
-                    buildField(nameController, LocaleHelper.tr('name'),
-                        responsive: responsive),
+                    buildField(
+                      nameController,
+                      LocaleHelper.tr('name'),
+                      responsive: responsive,
+                    ),
 
                     SizedBox(height: responsive.h(12)),
 
@@ -391,7 +381,3 @@ void _navigateToMainPage(String userId, UserRole role) {
     );
   }
 }
-
-
-
-

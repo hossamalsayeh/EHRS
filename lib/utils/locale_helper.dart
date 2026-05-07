@@ -37,26 +37,54 @@ class LocaleHelper {
     return isRTL() ? Alignment.centerRight : Alignment.centerLeft;
   }
 
+  // static String mapApiError(Map<String, dynamic>? data) {
+  //   if (data == null) return tr('error');
+
+  //   final error = (data['error'] ?? '').toString().toLowerCase();
+  //   final message = (data['message'] ?? '').toString().toLowerCase();
+
+  //   if (error.contains('too many') || message.contains('rate limit')) {
+  //     return tr('tooManyAttempts');
+  //   }
+
+  //   if (message.contains('invalid')) {
+  //     return tr('invalidCredentials');
+  //   }
+
+  //   if (message.contains('not found')) {
+  //     return tr('emailNotFoundlogin');
+  //   }
+
+  //   return tr('error');
+  // }
+
   static String mapApiError(Map<String, dynamic>? data) {
-    if (data == null) return tr('error');
+  if (data == null) return tr('error');
 
-    final error = (data['error'] ?? '').toString().toLowerCase();
-    final message = (data['message'] ?? '').toString().toLowerCase();
+  final error = (data['error'] ?? '').toString().toLowerCase();
+  final message = (data['message'] ?? '').toString().toLowerCase();
 
-    if (error.contains('too many') || message.contains('rate limit')) {
-      return tr('tooManyAttempts');
-    }
-
-    if (message.contains('invalid')) {
-      return tr('invalidCredentials');
-    }
-
-    if (message.contains('not found')) {
-      return tr('emailNotFoundlogin');
-    }
-
-    return tr('error');
+  if (error.contains('too many') || message.contains('rate limit')) {
+    return tr('tooManyAttempts');
   }
+
+  if (message.contains('already have a booking')) {
+    return tr('alreadyBooked');
+  }
+
+  if (message.contains('invalid')) {
+    return tr('invalidCredentials');
+  }
+
+  if (message.contains('not found')) {
+    return tr('emailNotFoundlogin');
+  }
+
+  return tr('error');
+}
+
+
+
 
   static Map<String, Map<String, String>> translations = {
     'ar': {
@@ -436,7 +464,18 @@ class LocaleHelper {
       'currentPassword': 'كلمة المرور الحالية',
       'weakPasswordHint':
           'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير ورقم',
+          "registeredSuccessfully": "تم التسجيل بنجاح",
+  "registrationSubmitted": "تم إرسال طلب التسجيل",
+  "pendingApprovalMessage": "حسابك قيد مراجعة الإدارة، سيتم إشعارك عند الموافقة.",
+  "ok": "حسناً",
+  "licenseAlreadyExists": "رقم الرخصة الطبية مسجل بالفعل",
+"ssnAlreadyExists": "الرقم القومي مسجل بالفعل",
+"emailAlreadyExists": "البريد الإلكتروني مسجل بالفعل",
+"accountAlreadyExists": "هذا الحساب مسجل بالفعل",
+"missedLabel": "فائت",
+"alreadyBooked": "لديك موعد محجوز بالفعل مع هذا الطبيب في نفس اليوم",
     },
+
     'en': {
       'chooseLanguage': 'Choose Language',
       'appTitle': 'Electronic Health Records System',
@@ -814,6 +853,16 @@ class LocaleHelper {
       'currentPassword': 'Current Password',
       'weakPasswordHint':
           'Password must be at least 8 characters and contain an uppercase letter and a number',
+          "registeredSuccessfully": "Registered Successfully",
+  "registrationSubmitted": "Registration Submitted",
+  "pendingApprovalMessage": "Your account is pending admin approval. You will be notified when approved.",
+  "ok": "OK",
+  "licenseAlreadyExists": "This medical license is already registered",
+"ssnAlreadyExists": "This national ID is already registered",
+"emailAlreadyExists": "This email is already registered",
+"accountAlreadyExists": "This account is already registered",
+"missedLabel": "Missed",
+"alreadyBooked": "You already have a booking with this doctor on this date",
     },
   };
 
