@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
@@ -8,26 +7,26 @@ import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ehr_app/cubits/auth/auth_cubit.dart';
 import 'package:ehr_app/cubits/auth/auth_state.dart';
- 
+
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
- 
+
   @override
   State<ChangePasswordPage> createState() => _ChangePasswordPageState();
 }
- 
+
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final TextEditingController currentPasswordController =
       TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmController = TextEditingController();
- 
+
   bool _hideCurrentPassword = true;
- 
+
   String? _passwordError;
- 
+
   OverlayEntry? _errorOverlay;
- 
+
   @override
   void dispose() {
     currentPasswordController.dispose();
@@ -36,12 +35,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     _removeError();
     super.dispose();
   }
- 
+
   void _removeError() {
     _errorOverlay?.remove();
     _errorOverlay = null;
   }
- 
+
   void _showTopMessage(String text, {bool isError = true}) {
     _removeError();
     final overlay = Overlay.of(context);
@@ -78,16 +77,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       isError
                           ? Icons.error_outline
                           : Icons.check_circle_outline,
-                      color:
-                          isError ? const Color(0xffFF4D4F) : Colors.green,
+                      color: isError ? const Color(0xffFF4D4F) : Colors.green,
                       size: 22,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         text,
-                        textAlign:
-                            isArabic ? TextAlign.right : TextAlign.left,
+                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -106,12 +103,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     overlay.insert(_errorOverlay!);
     Future.delayed(const Duration(seconds: 3), _removeError);
   }
- 
+
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
     final bool isArabic = LocaleHelper.currentLanguage == 'ar';
- 
+
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthChangePasswordSuccess) {
@@ -126,7 +123,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       },
       builder: (context, state) {
         final cubit = context.read<AuthCubit>();
- 
+
         return Scaffold(
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
           backgroundColor: Colors.grey[50],
@@ -143,15 +140,15 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     SizedBox(height: responsive.h(5)),
                     Container(
                       width: double.infinity,
-                      margin: EdgeInsets.symmetric(
-                          horizontal: responsive.w(80)),
+                      margin:
+                          EdgeInsets.symmetric(horizontal: responsive.w(80)),
                       child: ClipRRect(
                         borderRadius: BorderRadius.only(
                           topLeft: Radius.circular(responsive.w(25)),
                           topRight: Radius.circular(responsive.w(25)),
                         ),
                         child: Image.asset(
-                          'images/logo.jpeg',
+                          'images/backgg.jpg',
                           fit: BoxFit.cover,
                           height: responsive.sp(90),
                         ),
@@ -166,7 +163,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     ),
                     SizedBox(height: responsive.h(20)),
- 
                     TextField(
                       controller: currentPasswordController,
                       obscureText: _hideCurrentPassword,
@@ -182,8 +178,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(responsive.w(10)),
+                          borderRadius: BorderRadius.circular(responsive.w(10)),
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -197,16 +192,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         ),
                       ),
                     ),
- 
                     SizedBox(height: responsive.h(12)),
- 
                     PasswordConfirmFields(
                       passwordController: passwordController,
                       confirmController: confirmController,
                       responsive: responsive,
                       passwordError: _passwordError,
                     ),
- 
                     SizedBox(height: responsive.h(20)),
                     SizedBox(
                       width: double.infinity,
@@ -224,13 +216,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             : () {
                                 final current =
                                     currentPasswordController.text.trim();
-                                final password =
-                                    passwordController.text.trim();
-                                final confirm =
-                                    confirmController.text.trim();
- 
+                                final password = passwordController.text.trim();
+                                final confirm = confirmController.text.trim();
+
                                 setState(() => _passwordError = null);
- 
+
                                 if (current.isEmpty ||
                                     password.isEmpty ||
                                     confirm.isEmpty) {
@@ -238,19 +228,19 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                       LocaleHelper.tr('completeAllFields'));
                                   return;
                                 }
- 
+
                                 if (!AuthCubit.isStrongPassword(password)) {
                                   setState(() => _passwordError =
-                                      LocaleHelper.tr('weakPasswordHint'));
+                                      LocaleHelper.tr('weakPassword'));
                                   return;
                                 }
- 
+
                                 if (password != confirm) {
                                   _showTopMessage(
                                       LocaleHelper.tr('passwordMismatch'));
                                   return;
                                 }
- 
+
                                 cubit.changePassword(
                                   currentPassword: current,
                                   newPassword: password,
@@ -278,5 +268,3 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     );
   }
 }
-
-

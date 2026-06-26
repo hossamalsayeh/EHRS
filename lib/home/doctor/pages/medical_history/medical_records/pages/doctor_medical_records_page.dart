@@ -1,5 +1,4 @@
 
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
@@ -49,24 +48,22 @@ class _DoctorMedicalRecordsPageState extends State<DoctorMedicalRecordsPage>
     super.dispose();
   }
 
- 
-
   List<MedicalRecordModel> _applyFilter(List<MedicalRecordModel> records) {
-  final sorted = records.reversed.toList();
+    final sorted = records.reversed.toList();
 
-  if (_searchQuery.isEmpty) return sorted;
+    if (_searchQuery.isEmpty) return sorted;
 
-  return sorted.where((r) {
-    final name = (r.patient?.fullName?.isNotEmpty == true
-            ? r.patient!.fullName
-            : r.patientName)
-        .toLowerCase();
+    return sorted.where((r) {
+      final name = (r.patient?.fullName?.isNotEmpty == true
+              ? r.patient!.fullName
+              : r.patientName)
+          .toLowerCase();
 
-    final query = _searchQuery.toLowerCase();
+      final query = _searchQuery.toLowerCase();
 
-    return name.contains(query);
-  }).toList();
-}
+      return name.contains(query);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,20 +73,6 @@ class _DoctorMedicalRecordsPageState extends State<DoctorMedicalRecordsPage>
     return Directionality(
       textDirection: LocaleHelper.getTextDirection(),
       child: Scaffold(
-        floatingActionButton: _AddRecordButton(
-          responsive: responsive,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => BlocProvider.value(
-                  value: context.read<MedicalRecordsCubit>(),
-                  child: AddRecordPage(doctorId: widget.doctorId),
-                ),
-              ),
-            );
-          },
-        ),
         body: BlocConsumer<MedicalRecordsCubit, MedicalRecordsState>(
           listener: (context, state) {
             if (state is MedicalRecordAddSuccess) {
@@ -134,49 +117,41 @@ class _DoctorMedicalRecordsPageState extends State<DoctorMedicalRecordsPage>
 
             return Column(
               children: [
-
-
-
-
-
-
-Padding(
-  padding: EdgeInsets.fromLTRB(
-    responsive.w(16),
-    responsive.h(4),
-    responsive.w(16),
-    responsive.h(12),
-  ),
-  child: SizedBox(
-    height: responsive.h(42),
-    child: TextField(
-      controller: _searchController,
-      onChanged: (q) {
-        setState(() => _searchQuery = q);
-        if (_scrollController.hasClients) {
-          _scrollController.jumpTo(0);
-        }
-      },
-      decoration: InputDecoration(
-        hintText: LocaleHelper.tr("searchByName"),
-        prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
-        filled: true,
-        fillColor: Colors.grey.shade200,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(responsive.w(12)),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: EdgeInsets.symmetric(
-          vertical: 0,
-          horizontal: responsive.w(12),
-        ),
-      ),
-      style: TextStyle(fontSize: responsive.sp(14)),
-    ),
-  ),
-),
-
-
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    responsive.w(16),
+                    responsive.h(4),
+                    responsive.w(16),
+                    responsive.h(12),
+                  ),
+                  child: SizedBox(
+                    height: responsive.h(42),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (q) {
+                        setState(() => _searchQuery = q);
+                        if (_scrollController.hasClients) {
+                          _scrollController.jumpTo(0);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        hintText: LocaleHelper.tr("searchByName"),
+                        prefixIcon: Icon(Icons.search, size: responsive.sp(20)),
+                        filled: true,
+                        fillColor: Colors.grey.shade200,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(responsive.w(12)),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: EdgeInsets.symmetric(
+                          vertical: 0,
+                          horizontal: responsive.w(12),
+                        ),
+                      ),
+                      style: TextStyle(fontSize: responsive.sp(14)),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: filtered.isEmpty
                       ? Center(
@@ -189,8 +164,7 @@ Padding(
                         )
                       : ListView.builder(
                           controller: _scrollController,
-                          padding:
-                              EdgeInsets.only(bottom: responsive.h(80)),
+                          padding: EdgeInsets.only(bottom: responsive.h(80)),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             return RecordCardWidget(
@@ -209,33 +183,15 @@ Padding(
   }
 }
 
-class _AddRecordButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final Responsive responsive;
 
-  const _AddRecordButton({required this.onTap, required this.responsive});
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: responsive.h(60),
-        width: responsive.w(60),
-        decoration: BoxDecoration(
-          color: AppTheme.primaryColor ,
-          borderRadius: BorderRadius.circular(responsive.w(30)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.blue.withOpacity(0.4),
-              blurRadius: responsive.w(8),
-              offset: Offset(0, responsive.h(3)),
-            ),
-          ],
-        ),
-        child: Icon(Icons.add, color: Colors.white, size: responsive.sp(28)),
-      ),
-    );
-  }
-}
+
+
+
+
+
+
+
+
+
 

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'package:ehr_app/cubits/search/medical_history_search_cubit.dart';
 import 'package:ehr_app/cubits/search/search_ssn_cubit.dart';
@@ -14,6 +13,7 @@ import '../widgets/doctor_more_item.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/core/models/doctor_model.dart';
 import 'package:ehr_app/cubits/doctor/doctor_cubit.dart';
+import 'package:ehr_app/core/widgets/professional_dialogs.dart';
 
 class DoctorMorePage extends StatefulWidget {
   final String doctorId;
@@ -32,6 +32,32 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
     final state = context.read<DoctorCubit>().state;
     if (state is! DoctorLoaded) {
       context.read<DoctorCubit>().loadDoctor(widget.doctorId);
+    }
+  }
+
+  Future<void> _handleLogout(BuildContext context) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: LocaleHelper.tr('logout_confirm_title'),
+      message: LocaleHelper.tr('logout_confirm_message'),
+      confirmText: LocaleHelper.tr('logout'),
+      cancelText: LocaleHelper.tr('cancel'),
+      icon: Icons.logout_rounded,
+      accentColor: Colors.red,
+    );
+
+    if (confirmed == true && context.mounted) {
+      context.read<SearchSsnCubit>().clear();
+      context.read<MedicalHistorySearchCubit>().reset();
+      context.read<SurgerySearchCubit>().reset();
+      await AuthSession.logout();
+      if (context.mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const FirstScreen()),
+          (route) => false,
+        );
+      }
     }
   }
 
@@ -86,7 +112,15 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
                     DoctorMoreItem(
                       icon: Icons.language,
                       title: LocaleHelper.tr('chooseLanguage'),
-                      onTap: () => _showLanguageDialog(context),
+                      onTap: () {
+                        showLanguageDialog(
+                          context: context,
+                          currentLanguage: LocaleHelper.currentLanguage,
+                          onSelect: (code) {
+                            LocaleHelper.changeLanguage(code);
+                          },
+                        );
+                      },
                       resp: resp,
                     ),
                     DoctorMoreItem(
@@ -103,21 +137,7 @@ class _DoctorMorePageState extends State<DoctorMorePage> {
                       icon: Icons.logout,
                       title: LocaleHelper.tr('logout'),
                       color: Colors.red,
-
-                      // بعد
-onTap: () async {
-  context.read<SearchSsnCubit>().clear();
-  context.read<MedicalHistorySearchCubit>().reset();
-  context.read<SurgerySearchCubit>().reset();
-  await AuthSession.logout();
-  Navigator.pushAndRemoveUntil(
-    context,
-    MaterialPageRoute(builder: (_) => const FirstScreen()),
-    (route) => false,
-  );
-},
-
-
+                      onTap: () => _handleLogout(context),
                       resp: resp,
                     ),
                   ],
@@ -127,34 +147,6 @@ onTap: () async {
           ),
         );
       },
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(LocaleHelper.tr('chooseLanguage')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('🇪🇬 العربية'),
-              onTap: () {
-                LocaleHelper.changeLanguage('ar');
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('English 🇺🇸'),
-              onTap: () {
-                LocaleHelper.changeLanguage('en');
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -200,9 +192,8 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
       child: AnimatedContainer(
         duration: Duration(milliseconds: (100 * r.scaleWidth).toInt()),
         curve: Curves.easeOut,
-        transform: _pressed
-            ? (Matrix4.identity()..scale(0.97))
-            : Matrix4.identity(),
+        transform:
+            _pressed ? (Matrix4.identity()..scale(0.97)) : Matrix4.identity(),
         margin: EdgeInsets.symmetric(vertical: r.h(8)),
         padding: EdgeInsets.all(r.w(16)),
         decoration: BoxDecoration(
@@ -232,8 +223,7 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
                           fontSize: r.sp(13), fontWeight: FontWeight.bold)),
                   SizedBox(height: r.h(4)),
                   Text(doctor.medicalLicense,
-                      style: TextStyle(
-                          color: Colors.grey, fontSize: r.sp(13))),
+                      style: TextStyle(color: Colors.grey, fontSize: r.sp(13))),
                 ],
               ),
             ),
@@ -244,6 +234,3 @@ class _PressableDoctorCardState extends State<_PressableDoctorCard> {
     );
   }
 }
-
-
-

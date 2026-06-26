@@ -179,7 +179,7 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
 
   bool isValidPassword(String password) {
     final regex = RegExp(
-      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
+      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^+/-_]).{8,}$',
     );
     return regex.hasMatch(password);
   }
@@ -314,18 +314,15 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
                     SizedBox(height: responsive.h(10)),
                     SizedBox(
                       height: responsive.h(65),
-                      child: Image.asset('images/logo.jpeg'),
+                      child: Image.asset('images/backgg.jpg'),
                     ),
                     SizedBox(height: responsive.h(20)),
-
                     buildField(
                       nameController,
                       LocaleHelper.tr('name'),
                       responsive: responsive,
                     ),
-
                     SizedBox(height: responsive.h(12)),
-
                     buildField(
                       widget.extraController,
                       widget.extraFieldHint,
@@ -333,39 +330,31 @@ class _RegisterBasePageState extends State<RegisterBasePage> {
                       numbersOnly: true,
                       errorText: extraError,
                     ),
-
                     SizedBox(height: responsive.h(12)),
-
                     buildField(
                       emailController,
                       LocaleHelper.tr('email'),
                       responsive: responsive,
                       errorText: emailError,
                     ),
-
                     SizedBox(height: responsive.h(12)),
-
                     PasswordConfirmFields(
                       passwordController: passwordController,
                       confirmController: confirmPasswordController,
                       responsive: responsive,
                       passwordError: passwordError,
                     ),
-
                     if (widget.extraSection != null) ...[
                       SizedBox(height: responsive.h(12)),
                       widget.extraSection!,
                     ],
-
                     SizedBox(height: responsive.h(25)),
-
                     SizedBox(
                       width: double.infinity,
                       height: responsive.h(50),
                       child: ElevatedButton(
-                        onPressed: state is AuthLoading
-                            ? null
-                            : () => submit(context),
+                        onPressed:
+                            state is AuthLoading ? null : () => submit(context),
                         child: state is AuthLoading
                             ? const CircularProgressIndicator()
                             : Text(LocaleHelper.tr('createAccount')),

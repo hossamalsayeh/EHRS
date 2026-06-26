@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
@@ -9,10 +8,17 @@ import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/core/constants/app_lookup_tables.dart';
 import 'dart:ui' as ui;
 
-class PrescriptionCard extends StatelessWidget {
+class PrescriptionCard extends StatefulWidget {
   final MedicalRecordModel record;
 
   const PrescriptionCard({super.key, required this.record});
+
+  @override
+  State<PrescriptionCard> createState() => _PrescriptionCardState();
+}
+
+class _PrescriptionCardState extends State<PrescriptionCard> {
+  bool _doctorImageFailed = false;
 
   String _translateSpecialty(BuildContext context, String value) {
     return LocaleHelper.translateLookup(
@@ -23,17 +29,17 @@ class PrescriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final record = widget.record;
     final r = Responsive(context);
 
     final prescription = record.prescription;
-    final String formattedDate =
-        DateFormat('dd/MM/yyyy').format(record.date);
+    final String formattedDate = DateFormat('dd/MM/yyyy').format(record.date);
 
     final imageUrl = prescription?.imageUrl ?? '';
     final downloadUrl = prescription?.downloadUrl ?? '';
 
     final String? doctorImgUrl = record.doctorImageUrl;
-    final bool hasDoctorImage =
+    final bool hasDoctorImage = !_doctorImageFailed &&
         doctorImgUrl != null &&
         doctorImgUrl.isNotEmpty &&
         doctorImgUrl.startsWith('http');
@@ -75,11 +81,16 @@ class PrescriptionCard extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: r.sp(14),
+                        backgroundColor: Colors.grey.shade200,
                         backgroundImage: hasDoctorImage
-                            ? NetworkImage(doctorImgUrl!) as ImageProvider
+                            ? NetworkImage(doctorImgUrl) as ImageProvider
                             : const AssetImage('images/doctor_avatar.png'),
                         onBackgroundImageError: hasDoctorImage
-                            ? (_, __) {} // fallback تلقائي
+                            ? (_, __) {
+                                if (mounted) {
+                                  setState(() => _doctorImageFailed = true);
+                                }
+                              }
                             : null,
                       ),
                       SizedBox(width: r.w(12)),
@@ -107,7 +118,8 @@ class PrescriptionCard extends StatelessWidget {
                                     vertical: r.h(4),
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primaryColor.withOpacity(0.12),
+                                    color:
+                                        AppTheme.primaryColor.withOpacity(0.12),
                                     borderRadius:
                                         BorderRadius.circular(r.w(12)),
                                   ),
@@ -140,9 +152,7 @@ class PrescriptionCard extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   SizedBox(height: r.h(14)),
-
                   if (imageUrl.isNotEmpty)
                     GestureDetector(
                       onTap: () {
@@ -181,15 +191,13 @@ class PrescriptionCard extends StatelessWidget {
                                 height: r.h(180),
                                 color: Colors.grey.shade200,
                                 child: const Center(
-                                  child: Icon(Icons.image_not_supported,
-                                      size: 40),
+                                  child:
+                                      Icon(Icons.image_not_supported, size: 40),
                                 ),
                               ),
                       ),
                     ),
-
                   if (imageUrl.isNotEmpty) SizedBox(height: r.h(14)),
-
                   if (record.chiefComplaint?.isNotEmpty == true)
                     _buildDetailContainer(
                       context,
@@ -197,7 +205,6 @@ class PrescriptionCard extends StatelessWidget {
                       record.chiefComplaint!,
                       r,
                     ),
-
                   if (record.diagnosis?.isNotEmpty == true)
                     _buildDetailContainer(
                       context,
@@ -205,7 +212,6 @@ class PrescriptionCard extends StatelessWidget {
                       record.diagnosis!,
                       r,
                     ),
-
                   if (record.treatment?.isNotEmpty == true)
                     _buildDetailContainer(
                       context,
@@ -262,4 +268,3 @@ class PrescriptionCard extends StatelessWidget {
     );
   }
 }
-

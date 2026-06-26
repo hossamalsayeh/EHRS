@@ -1,28 +1,29 @@
-
+import 'package:ehr_app/core/config/app_config.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/medical_records/pages/record_details_page.dart';
+import 'package:ehr_app/home/doctor/pages/medical_history/medical_records/pages/record_patient_profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
 import 'package:intl/intl.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
- 
+
 class RecordCardWidget extends StatefulWidget {
   final MedicalRecordModel record;
   final Responsive responsive;
- 
+
   const RecordCardWidget({
     super.key,
     required this.record,
     required this.responsive,
   });
- 
+
   @override
   State<RecordCardWidget> createState() => _RecordCardWidgetState();
 }
- 
+
 class _RecordCardWidgetState extends State<RecordCardWidget> {
   bool _pressed = false;
- 
+
   String _toFullUrl(String? path) {
     if (path == null) return '';
     final cleanPath = path.trim();
@@ -31,12 +32,14 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
     if (cleanPath.startsWith('file://')) {
       return cleanPath.replaceFirst('file://', '');
     }
-    const baseUrl = 'http://192.168.1.17:5175';
-    return cleanPath.startsWith('/') ? '$baseUrl$cleanPath' : '$baseUrl/$cleanPath';
+    const baseUrl = AppConfig.serverUrl;
+    return cleanPath.startsWith('/')
+        ? '$baseUrl$cleanPath'
+        : '$baseUrl/$cleanPath';
   }
- 
+
   void _onTapDown(TapDownDetails details) => setState(() => _pressed = true);
- 
+
   void _onTapUp(TapUpDetails details) async {
     await Future.delayed(const Duration(milliseconds: 100));
     if (!mounted) return;
@@ -48,22 +51,35 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       ),
     );
   }
- 
+
   void _onTapCancel() => setState(() => _pressed = false);
- 
+
+  // ← الجديد: فتح بروفايل المريض
+  void _openPatientProfile() {
+    final patient = widget.record.patient;
+    if (patient != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RecordPatientProfilePage(patient: patient),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.responsive;
     final primaryColor = Theme.of(context).primaryColor;
     final patient = widget.record.patient;
- 
+
     final patientName = patient?.fullName.isNotEmpty == true
         ? patient!.fullName
         : widget.record.patientName;
- 
+
     final patientId = patient?.id ?? widget.record.patientId;
     final profilePicUrl = _toFullUrl(patient?.profilePicture);
- 
+
     return ValueListenableBuilder<String>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, _, __) {
@@ -78,8 +94,8 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
               transform: _pressed
                   ? (Matrix4.identity()..scale(0.97))
                   : Matrix4.identity(),
-              margin: EdgeInsets.symmetric(
-                  horizontal: r.w(16), vertical: r.h(8)),
+              margin:
+                  EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(8)),
               padding: EdgeInsets.all(r.w(16)),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -98,26 +114,33 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      CircleAvatar(
-                        radius: r.sp(22),
-                        backgroundColor: primaryColor.withOpacity(0.1),
-                        backgroundImage: profilePicUrl.isNotEmpty
-                            ? NetworkImage(profilePicUrl)
-                            : const AssetImage('images/patient.avif'),
+                      GestureDetector(
+                        onTap: patient != null ? _openPatientProfile : null,
+                        child: CircleAvatar(
+                          radius: r.sp(22),
+                          backgroundColor: primaryColor.withOpacity(0.1),
+                          backgroundImage: profilePicUrl.isNotEmpty
+                              ? NetworkImage(profilePicUrl)
+                              : const AssetImage('images/patient.avif'),
+                        ),
                       ),
                       SizedBox(width: r.w(12)),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              patientName,
-                              style: TextStyle(
-                                fontSize: r.sp(15),
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF1A1A2E),
+                            GestureDetector(
+                              onTap:
+                                  patient != null ? _openPatientProfile : null,
+                              child: Text(
+                                patientName,
+                                style: TextStyle(
+                                  fontSize: r.sp(15),
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF1A1A2E),
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                             SizedBox(height: r.h(6)),
                             Wrap(
@@ -144,26 +167,22 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
                       ),
                     ],
                   ),
- 
                   if (widget.record.diagnosis != null &&
                       widget.record.diagnosis!.isNotEmpty) ...[
                     SizedBox(height: r.h(14)),
                     Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Colors.grey.shade100),
+                        height: 1, thickness: 1, color: Colors.grey.shade100),
                     SizedBox(height: r.h(14)),
-                    _sectionTitle(r, LocaleHelper.tr("diagnosis"),
-                        primaryColor),
+                    _sectionTitle(
+                        r, LocaleHelper.tr("diagnosis"), primaryColor),
                     SizedBox(height: r.h(8)),
                     _contentBox(r, widget.record.diagnosis!, primaryColor),
                   ],
- 
                   if (widget.record.treatment != null &&
                       widget.record.treatment!.isNotEmpty) ...[
                     SizedBox(height: r.h(12)),
-                    _sectionTitle(r, LocaleHelper.tr("treatment"),
-                        primaryColor),
+                    _sectionTitle(
+                        r, LocaleHelper.tr("treatment"), primaryColor),
                     SizedBox(height: r.h(8)),
                     _contentBox(r, widget.record.treatment!, primaryColor),
                   ],
@@ -175,7 +194,7 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       },
     );
   }
- 
+
   Widget _badge(
     Responsive r, {
     required IconData icon,
@@ -184,8 +203,7 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
     required Color primaryColor,
   }) {
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
+      padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
       decoration: BoxDecoration(
         color: primaryColor.withOpacity(0.07),
         border: Border.all(color: primaryColor.withOpacity(0.18)),
@@ -197,8 +215,7 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
           Icon(icon, size: r.sp(11), color: primaryColor),
           SizedBox(width: r.w(4)),
           Text("$label: ",
-              style:
-                  TextStyle(fontSize: r.sp(10), color: primaryColor)),
+              style: TextStyle(fontSize: r.sp(10), color: primaryColor)),
           Text(value,
               style: TextStyle(
                   fontSize: r.sp(10),
@@ -208,12 +225,11 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       ),
     );
   }
- 
+
   Widget _dateBadge(Responsive r,
       {required DateTime date, required Color primaryColor}) {
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
+      padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
       decoration: BoxDecoration(
         color: primaryColor.withOpacity(0.07),
         border: Border.all(color: primaryColor.withOpacity(0.18)),
@@ -236,7 +252,7 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       ),
     );
   }
- 
+
   Widget _sectionTitle(Responsive r, String title, Color primaryColor) {
     return Row(
       children: [
@@ -260,7 +276,7 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       ],
     );
   }
- 
+
   Widget _contentBox(Responsive r, String text, Color primaryColor) {
     return Container(
       width: double.infinity,
@@ -272,11 +288,8 @@ class _RecordCardWidgetState extends State<RecordCardWidget> {
       ),
       child: Text(
         text,
-        style: TextStyle(
-            fontSize: r.sp(13), color: const Color(0xFF333333)),
+        style: TextStyle(fontSize: r.sp(13), color: const Color(0xFF333333)),
       ),
     );
   }
 }
-
-

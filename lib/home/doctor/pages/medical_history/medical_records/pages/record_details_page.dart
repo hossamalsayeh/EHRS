@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ehr_app/core/config/app_config.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -24,7 +24,7 @@ class RecordDetailsPage extends StatelessWidget {
       return cleanPath.replaceFirst('file://', '');
     }
 
-    const baseUrl = 'http://192.168.1.17:5175';
+    const baseUrl = AppConfig.serverUrl;
 
     return cleanPath.startsWith('/')
         ? '$baseUrl$cleanPath'
@@ -105,8 +105,6 @@ class RecordDetailsPage extends StatelessWidget {
   }
 }
 
-
-
 class _PatientHeader extends StatefulWidget {
   final MedicalRecordModel record;
   final String formattedDate;
@@ -153,7 +151,8 @@ class _PatientHeaderState extends State<_PatientHeader> {
     final profilePicUrl = widget.toFullUrl(patient?.profilePicture);
 
     return GestureDetector(
-      onTapDown: patient != null ? (_) => setState(() => _pressed = true) : null,
+      onTapDown:
+          patient != null ? (_) => setState(() => _pressed = true) : null,
       onTapUp: patient != null
           ? (_) async {
               await Future.delayed(const Duration(milliseconds: 80));
@@ -161,14 +160,13 @@ class _PatientHeaderState extends State<_PatientHeader> {
               _openProfile();
             }
           : null,
-      onTapCancel: patient != null ? () => setState(() => _pressed = false) : null,
+      onTapCancel:
+          patient != null ? () => setState(() => _pressed = false) : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        transform: _pressed
-            ? (Matrix4.identity()..scale(0.97))
-            : Matrix4.identity(),
-        margin: EdgeInsets.symmetric(
-            horizontal: r.w(0), vertical: r.h(8)),
+        transform:
+            _pressed ? (Matrix4.identity()..scale(0.97)) : Matrix4.identity(),
+        margin: EdgeInsets.symmetric(horizontal: r.w(0), vertical: r.h(8)),
         padding: EdgeInsets.all(r.w(16)),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -189,11 +187,9 @@ class _PatientHeaderState extends State<_PatientHeader> {
               backgroundColor: primaryColor.withOpacity(0.1),
               backgroundImage: profilePicUrl.isNotEmpty
                   ? NetworkImage(profilePicUrl)
-                  : const AssetImage('images/patient.avif')
-                      as ImageProvider,
+                  : const AssetImage('images/patient.avif') as ImageProvider,
             ),
             SizedBox(width: r.w(12)),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,8 +213,8 @@ class _PatientHeaderState extends State<_PatientHeader> {
                             horizontal: r.w(8), vertical: r.h(4)),
                         decoration: BoxDecoration(
                           color: primaryColor.withOpacity(0.07),
-                          border: Border.all(
-                              color: primaryColor.withOpacity(0.18)),
+                          border:
+                              Border.all(color: primaryColor.withOpacity(0.18)),
                           borderRadius: BorderRadius.circular(r.w(8)),
                         ),
                         child: Row(
@@ -243,14 +239,13 @@ class _PatientHeaderState extends State<_PatientHeader> {
                           ],
                         ),
                       ),
-
                       Container(
                         padding: EdgeInsets.symmetric(
                             horizontal: r.w(8), vertical: r.h(4)),
                         decoration: BoxDecoration(
                           color: primaryColor.withOpacity(0.07),
-                          border: Border.all(
-                              color: primaryColor.withOpacity(0.18)),
+                          border:
+                              Border.all(color: primaryColor.withOpacity(0.18)),
                           borderRadius: BorderRadius.circular(r.w(8)),
                         ),
                         child: Row(
@@ -275,7 +270,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
                 ],
               ),
             ),
-
             if (patient != null)
               Icon(Icons.arrow_forward_ios_rounded,
                   size: r.sp(14), color: Colors.grey.shade400),
@@ -285,8 +279,6 @@ class _PatientHeaderState extends State<_PatientHeader> {
     );
   }
 }
-
-
 
 class _TimelineItem {
   final String title;
@@ -301,7 +293,6 @@ class _TimelineItem {
     this.imageUrl,
   });
 }
-
 
 class _TimelineCard extends StatelessWidget {
   final _TimelineItem item;
@@ -326,8 +317,8 @@ class _TimelineCard extends StatelessWidget {
                   color: Colors.blue.withOpacity(.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(item.icon,
-                    color: Colors.blueAccent, size: r.sp(16)),
+                child:
+                    Icon(item.icon, color: Colors.blueAccent, size: r.sp(16)),
               ),
               Container(
                 width: 2,
@@ -350,7 +341,6 @@ class _TimelineCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: r.h(6)),
-
                 if (isImage)
                   GestureDetector(
                     onTap: () {
@@ -411,4 +401,3 @@ class _TimelineCard extends StatelessWidget {
     );
   }
 }
-

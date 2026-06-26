@@ -25,11 +25,11 @@ class DoctorProfileService {
       'Gender': doctor.gender,
       'AffiliatedHospital': doctor.affiliatedHospital,
       'About': doctor.about ?? '',
+      if (doctor.birthDate != null && doctor.birthDate!.isNotEmpty)
+        'BirthDate': doctor.birthDate,
       if (doctor.area != null && doctor.area!.isNotEmpty)
-        'Area': doctor.area, 
+        'Area': doctor.area,
     };
-
-    if (doctor.birthDate != null) map['BirthDate'] = doctor.birthDate;
 
     if (newImagePath != null) {
       map['ProfilePictureFile'] =
@@ -47,4 +47,6 @@ class DoctorProfileService {
     );
   }
 }
+
+
 

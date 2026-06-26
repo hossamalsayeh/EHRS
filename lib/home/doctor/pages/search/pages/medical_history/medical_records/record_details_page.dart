@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
@@ -15,8 +14,7 @@ class RecordDetailsSearchPage extends StatelessWidget {
     final r = Responsive(context);
 
     final items = <_TimelineItem>[
-      if (record.chiefComplaint != null &&
-          record.chiefComplaint!.isNotEmpty)
+      if (record.chiefComplaint != null && record.chiefComplaint!.isNotEmpty)
         _TimelineItem(
           icon: Icons.sick,
           title: LocaleHelper.tr("chiefComplaint"),
@@ -34,15 +32,13 @@ class RecordDetailsSearchPage extends StatelessWidget {
           title: LocaleHelper.tr("treatment"),
           content: record.treatment!,
         ),
-      if (record.clinicalNotes != null &&
-          record.clinicalNotes!.isNotEmpty)
+      if (record.clinicalNotes != null && record.clinicalNotes!.isNotEmpty)
         _TimelineItem(
           icon: Icons.notes,
           title: LocaleHelper.tr("clinicalNotes"),
           content: record.clinicalNotes!,
         ),
-      if (record.radiology != null &&
-          record.radiology!.imageUrl.isNotEmpty)
+      if (record.radiology != null && record.radiology!.imageUrl.isNotEmpty)
         _TimelineItem(
           icon: Icons.monitor_heart,
           title: LocaleHelper.tr("radiologyImage"),
@@ -108,8 +104,7 @@ class _TimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-    final bool isImage =
-        item.imageUrl != null && item.imageUrl!.isNotEmpty;
+    final bool isImage = item.imageUrl != null && item.imageUrl!.isNotEmpty;
 
     return Padding(
       padding: EdgeInsets.only(bottom: r.h(4)),
@@ -124,8 +119,8 @@ class _TimelineCard extends StatelessWidget {
                   color: Colors.blue.withOpacity(.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(item.icon,
-                    color: Colors.blueAccent, size: r.sp(16)),
+                child:
+                    Icon(item.icon, color: Colors.blueAccent, size: r.sp(16)),
               ),
               Container(
                 width: 2,
@@ -175,8 +170,7 @@ class _TimelineCard extends StatelessWidget {
                             height: r.h(150),
                             color: Colors.grey.shade200,
                             child: const Center(
-                              child:
-                                  Icon(Icons.broken_image_outlined),
+                              child: Icon(Icons.broken_image_outlined),
                             ),
                           ),
                         ),
@@ -194,8 +188,7 @@ class _TimelineCard extends StatelessWidget {
                     ),
                     child: Text(
                       item.content ?? "",
-                      style: TextStyle(
-                          fontSize: r.sp(13), height: 1.4),
+                      style: TextStyle(fontSize: r.sp(13), height: 1.4),
                     ),
                   ),
               ],
@@ -206,5 +199,3 @@ class _TimelineCard extends StatelessWidget {
     );
   }
 }
-
-

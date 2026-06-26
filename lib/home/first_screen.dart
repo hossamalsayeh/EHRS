@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +28,9 @@ class _FirstScreenState extends State<FirstScreen> {
 
   Future<void> _checkSavedSession() async {
     final savedUser = await AuthSession.getSavedUser();
-    if (savedUser == null) return;
+    final token = await AuthSession.getToken();
+
+    if (savedUser == null || token == null || token.isEmpty) return;
 
     final role = UserRole.values.firstWhere(
       (e) => e.name == savedUser['role'],
@@ -47,6 +48,7 @@ class _FirstScreenState extends State<FirstScreen> {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => page),
@@ -96,16 +98,12 @@ class _FirstScreenState extends State<FirstScreen> {
                       ),
                     ),
                   ),
-
                   SizedBox(height: responsive.h(0)),
-
                   Image.asset(
-                    "images/logow.jpeg",
+                    "images/backgg.jpg",
                     height: responsive.h(120),
                   ),
-
                   SizedBox(height: responsive.h(20)),
-
                   Container(
                     margin: EdgeInsets.symmetric(horizontal: responsive.w(30)),
                     padding: EdgeInsets.all(responsive.w(4)),
@@ -118,7 +116,7 @@ class _FirstScreenState extends State<FirstScreen> {
                         _buildTabButton(
                           index: 0,
                           title: LocaleHelper.tr('doctor'),
-                          icon: FontAwesomeIcons.userDoctor,
+                          faIcon: FontAwesomeIcons.userDoctor,
                           responsive: responsive,
                         ),
                         _buildTabButton(
@@ -130,9 +128,7 @@ class _FirstScreenState extends State<FirstScreen> {
                       ],
                     ),
                   ),
-
                   SizedBox(height: responsive.h(12)),
-
                   Text(
                     selectedIndex == 0
                         ? LocaleHelper.tr('signingDoctor')
@@ -143,9 +139,7 @@ class _FirstScreenState extends State<FirstScreen> {
                       color: Colors.black54,
                     ),
                   ),
-
                   SizedBox(height: responsive.h(12)),
-
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: selectedIndex == 0
@@ -178,7 +172,8 @@ class _FirstScreenState extends State<FirstScreen> {
   Widget _buildTabButton({
     required int index,
     required String title,
-    required IconData icon,
+    IconData? icon,
+    FaIconData? faIcon,
     required Responsive responsive,
   }) {
     bool isSelected = selectedIndex == index;
@@ -200,11 +195,17 @@ class _FirstScreenState extends State<FirstScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: responsive.sp(18),
-                color: isSelected ? Colors.white : Colors.black54,
-              ),
+              faIcon != null
+                  ? FaIcon(
+                      faIcon,
+                      size: responsive.sp(18),
+                      color: isSelected ? Colors.white : Colors.black54,
+                    )
+                  : Icon(
+                      icon,
+                      size: responsive.sp(18),
+                      color: isSelected ? Colors.white : Colors.black54,
+                    ),
               SizedBox(width: responsive.w(8)),
               Flexible(
                 child: Text(
@@ -224,6 +225,3 @@ class _FirstScreenState extends State<FirstScreen> {
     );
   }
 }
-
-
-

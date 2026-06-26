@@ -1,6 +1,7 @@
+import 'package:ehr_app/core/config/app_config.dart';
 
-const String _baseServerUrl = 'http://192.168.1.17:5175';
- 
+const String _baseServerUrl = AppConfig.serverUrl;
+
 class PatientModel {
   final int id;
   final String fullName;
@@ -14,7 +15,7 @@ class PatientModel {
   final double? weightKg;
   final String ssn;
   final String? profilePicture;
- 
+
   PatientModel({
     required this.id,
     required this.fullName,
@@ -29,7 +30,7 @@ class PatientModel {
     this.weightKg,
     this.profilePicture,
   });
- 
+
   String get name => fullName;
   String get phone => contactNumber ?? '';
   String get age {
@@ -42,13 +43,13 @@ class PatientModel {
         (today.month == birth.month && today.day < birth.day)) a--;
     return a.toString();
   }
- 
+
   factory PatientModel.fromMap(Map<String, dynamic> map) {
     String? pic = map['profilePicture'] ?? map['image'];
     if (pic != null && pic.isNotEmpty && pic.startsWith('/')) {
       pic = '$_baseServerUrl$pic';
     }
- 
+
     return PatientModel(
       id: map['patientId'] ?? map['userId'] ?? map['id'] ?? 0,
       fullName: map['fullName'] ?? map['name'] ?? '',
@@ -64,7 +65,7 @@ class PatientModel {
       profilePicture: pic,
     );
   }
- 
+
   Map<String, dynamic> toMap() {
     return {
       'userId': id,
@@ -81,7 +82,7 @@ class PatientModel {
       'profilePicture': profilePicture,
     };
   }
- 
+
   PatientModel copyWith({
     String? fullName,
     String? gender,
@@ -110,4 +111,3 @@ class PatientModel {
     );
   }
 }
-

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/models/patient_model.dart';
@@ -13,11 +12,35 @@ import 'package:ehr_app/home/patient/pages/profile/pages/patient_profile_page.da
 import 'package:ehr_app/cubits/patient/patient_cubit.dart';
 import '../widgets/more_item.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
+import 'package:ehr_app/core/widgets/professional_dialogs.dart';
 
 class PatientMorePage extends StatelessWidget {
   final String patientId;
 
   const PatientMorePage({super.key, required this.patientId});
+
+  Future<void> _handleLogout(BuildContext context) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: LocaleHelper.tr('logout_confirm_title'),
+      message: LocaleHelper.tr('logout_confirm_message'),
+      confirmText: LocaleHelper.tr('logout'),
+      cancelText: LocaleHelper.tr('cancel'),
+      icon: Icons.logout_rounded,
+      accentColor: Colors.red,
+    );
+
+    if (confirmed == true && context.mounted) {
+      await AuthSession.logout();
+      if (context.mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const FirstScreen()),
+          (route) => false,
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +55,8 @@ class PatientMorePage extends StatelessWidget {
                 state is PatientLoaded ? state.patient : null;
 
             return Directionality(
-              textDirection: LocaleHelper.isRTL()
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
+              textDirection:
+                  LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(LocaleHelper.tr('more')),
@@ -67,16 +89,21 @@ class PatientMorePage extends StatelessWidget {
                               }
                             },
                           ),
-
                         SizedBox(height: r.h(24)),
-
                         MoreItem(
                           icon: Icons.language,
                           title: LocaleHelper.tr('chooseLanguage'),
                           scale: r.scaleWidth,
-                          onTap: () => _showLanguageDialog(context),
+                          onTap: () {
+                            showLanguageDialog(
+                              context: context,
+                              currentLanguage: LocaleHelper.currentLanguage,
+                              onSelect: (code) {
+                                LocaleHelper.changeLanguage(code);
+                              },
+                            );
+                          },
                         ),
-
                         MoreItem(
                           icon: Icons.lock_outline,
                           title: LocaleHelper.tr('changePassword'),
@@ -89,21 +116,12 @@ class PatientMorePage extends StatelessWidget {
                             );
                           },
                         ),
-
                         MoreItem(
                           icon: Icons.logout,
                           title: LocaleHelper.tr('logout'),
                           color: Colors.red,
                           scale: r.scaleWidth,
-                          onTap: () async {
-                            await AuthSession.logout();
-                            Navigator.pushAndRemoveUntil(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const FirstScreen()),
-                              (route) => false,
-                            );
-                          },
+                          onTap: () => _handleLogout(context),
                         ),
                       ],
                     ),
@@ -114,34 +132,6 @@ class PatientMorePage extends StatelessWidget {
           },
         );
       },
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(LocaleHelper.tr('chooseLanguage')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('🇪🇬 العربية'),
-              onTap: () {
-                LocaleHelper.changeLanguage('ar');
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('English 🇺🇸'),
-              onTap: () {
-                LocaleHelper.changeLanguage('en');
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -193,9 +183,8 @@ class _PatientHeaderCardState extends State<_PatientHeaderCard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
-        transform: _pressed
-            ? (Matrix4.identity()..scale(0.95))
-            : Matrix4.identity(),
+        transform:
+            _pressed ? (Matrix4.identity()..scale(0.95)) : Matrix4.identity(),
         padding: EdgeInsets.symmetric(
           horizontal: r.w(12),
           vertical: r.h(12),
@@ -270,5 +259,3 @@ class _PatientHeaderCardState extends State<_PatientHeaderCard> {
     );
   }
 }
-
-

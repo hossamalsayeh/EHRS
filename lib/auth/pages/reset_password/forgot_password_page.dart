@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/cubits/auth/auth_cubit.dart';
 import 'package:ehr_app/cubits/auth/auth_state.dart';
@@ -7,42 +6,41 @@ import 'package:flutter/material.dart';
 import 'verify_code_page.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
- 
+
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
- 
+
   @override
   State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
 }
- 
+
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final TextEditingController emailController = TextEditingController();
- 
+
   OverlayEntry? _errorOverlay;
- 
+
   @override
   void dispose() {
     emailController.dispose();
     _removeError();
     super.dispose();
   }
- 
+
   void _removeError() {
     _errorOverlay?.remove();
     _errorOverlay = null;
   }
- 
+
   void _showTopError(String text) {
     _removeError();
- 
+
     final overlay = Overlay.of(context);
- 
+
     _errorOverlay = OverlayEntry(
       builder: (context) {
         final isArabic = LocaleHelper.currentLanguage == 'ar';
-        final textDirection =
-            isArabic ? TextDirection.rtl : TextDirection.ltr;
- 
+        final textDirection = isArabic ? TextDirection.rtl : TextDirection.ltr;
+
         return Positioned(
           top: MediaQuery.of(context).padding.top + 12,
           left: 16,
@@ -52,8 +50,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             child: Material(
               color: Colors.transparent,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xff1C1C1E),
                   borderRadius: BorderRadius.circular(14),
@@ -77,9 +75,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     Expanded(
                       child: Text(
                         text,
-                        textAlign: isArabic
-                            ? TextAlign.right
-                            : TextAlign.left,
+                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -95,18 +91,18 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         );
       },
     );
- 
+
     overlay.insert(_errorOverlay!);
- 
+
     Future.delayed(const Duration(seconds: 3), () {
       _removeError();
     });
   }
- 
+
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
- 
+
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthCodeSentSuccess) {
@@ -122,14 +118,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ),
           );
         }
- 
+
         if (state is AuthError) {
           _showTopError(state.message);
         }
       },
       builder: (context, state) {
         final cubit = context.read<AuthCubit>();
- 
+
         return Scaffold(
           backgroundColor: Colors.grey[50],
           appBar: AppBar(
@@ -147,26 +143,23 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 child: Column(
                   children: [
                     SizedBox(height: responsive.h(5)),
- 
                     Container(
                       width: double.infinity,
-                      margin: EdgeInsets.symmetric(
-                          horizontal: responsive.w(80)),
+                      margin:
+                          EdgeInsets.symmetric(horizontal: responsive.w(80)),
                       child: ClipRRect(
                         borderRadius: BorderRadius.only(
                           topLeft: Radius.circular(responsive.w(25)),
                           topRight: Radius.circular(responsive.w(25)),
                         ),
                         child: Image.asset(
-                          'images/logo.jpeg',
+                          'images/backgg.jpg',
                           fit: BoxFit.cover,
                           height: responsive.sp(90),
                         ),
                       ),
                     ),
- 
                     SizedBox(height: responsive.sp(30)),
- 
                     Text(
                       LocaleHelper.tr('forgotPassword'),
                       style: TextStyle(
@@ -174,9 +167,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
- 
                     SizedBox(height: responsive.h(20)),
- 
                     TextField(
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -192,14 +183,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           vertical: responsive.h(18),
                         ),
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(responsive.w(15)),
+                          borderRadius: BorderRadius.circular(responsive.w(15)),
                         ),
                       ),
                     ),
- 
                     SizedBox(height: responsive.h(20)),
- 
                     SizedBox(
                       width: double.infinity,
                       height: responsive.sp(45),
@@ -214,15 +202,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         onPressed: state is AuthLoading
                             ? null
                             : () {
-                                final email =
-                                    emailController.text.trim();
- 
+                                final email = emailController.text.trim();
+
                                 if (email.isEmpty) {
-                                  _showTopError(
-                                      LocaleHelper.tr('enterEmail'));
+                                  _showTopError(LocaleHelper.tr('enterEmail'));
                                   return;
                                 }
- 
+
                                 cubit.forgotPassword(email);
                               },
                         child: state is AuthLoading
@@ -248,5 +234,3 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 }
-
-

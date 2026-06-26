@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:ehr_app/core/config/app_config.dart';
 
 class FileDownloader {
-  static const String _baseUrl = 'http://192.168.1.17:5175';
+  static const String _baseUrl = AppConfig.serverUrl;
 
   static Future<String?> downloadFile({
     required String url,
@@ -16,9 +17,7 @@ class FileDownloader {
       final dir = await getApplicationDocumentsDirectory();
       final savePath = '${dir.path}/$fileName';
 
-      final fullUrl = url.startsWith('http')
-          ? url
-          : '$_baseUrl$url';
+      final fullUrl = url.startsWith('http') ? url : '$_baseUrl$url';
 
       await dio.download(
         fullUrl,

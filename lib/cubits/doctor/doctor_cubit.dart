@@ -13,7 +13,6 @@ class DoctorCubit extends Cubit<DoctorState> {
   DoctorModel? _doctor;
   DoctorModel? get currentDoctor => _doctor;
 
-
   String _removePrefix(String name) {
     return name.replaceFirst(RegExp(r'^(د\.|DR)\s*'), '').trim();
   }
@@ -28,14 +27,22 @@ class DoctorCubit extends Cubit<DoctorState> {
     return '$prefix $clean';
   }
 
+  int? _calcAge(String? birthDate) {
+    if (birthDate == null || birthDate.isEmpty) return null;
+    final dob = DateTime.tryParse(birthDate);
+    if (dob == null) return null;
+    final today = DateTime.now();
+    int age = today.year - dob.year;
+    if (today.month < dob.month ||
+        (today.month == dob.month && today.day < dob.day)) age--;
+    return age;
+  }
 
   Future<void> loadDoctor(String doctorId) async {
     emit(DoctorLoading());
     try {
       final doctor = await _service.getProfile();
-
       _doctor = doctor;
-
       emit(DoctorLoaded(_doctor!));
     } catch (e) {
       emit(DoctorError('doctorNotFound'));
@@ -53,9 +60,15 @@ class DoctorCubit extends Cubit<DoctorState> {
           newData['fullName'] ??
           _doctor!.fullName;
 
+      final rawBirthDate = newData['birthDate']?.toString().trim();
+      final birthDate = (rawBirthDate != null && rawBirthDate.isNotEmpty)
+          ? rawBirthDate
+          : _doctor!.birthDate;
+      final computedAge = _calcAge(birthDate);
+
       final updated = DoctorModel(
         id: _doctor!.id,
-        fullName: _formatDoctorName(rawName), 
+        fullName: _formatDoctorName(rawName),
         specialization: newData['specialty'] ??
             newData['specialization'] ??
             _doctor!.specialization,
@@ -68,7 +81,8 @@ class DoctorCubit extends Cubit<DoctorState> {
             newData['affiliatedHospital'] ??
             _doctor!.affiliatedHospital,
         gender: newData['gender'] ?? _doctor!.gender,
-        birthDate: _doctor!.birthDate,
+        birthDate: birthDate,
+        age: computedAge ?? _doctor!.age,
         about: newData['about'] ?? _doctor!.about,
         profilePicture: newData['image'] ?? _doctor!.profilePicture,
         certificatePdf: _doctor!.certificatePdf,
@@ -78,7 +92,6 @@ class DoctorCubit extends Cubit<DoctorState> {
       await _service.updateProfile(doctor: updated);
 
       _doctor = updated;
-
       emit(DoctorLoaded(_doctor!));
     } catch (e) {
       emit(DoctorError('failed_to_update'));
@@ -98,11 +111,20 @@ class DoctorCubit extends Cubit<DoctorState> {
         doctor: _doctor!,
         newImagePath: image.path,
       );
-
       await loadDoctor(doctorId);
     } catch (e) {
       emit(DoctorError('failed_to_update_image'));
     }
   }
 }
+
+
+
+
+
+
+
+
+
+
 

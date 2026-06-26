@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -15,6 +14,7 @@ class AppointmentCard extends StatelessWidget {
   final String reason;
   final bool canCancel;
   final VoidCallback? onCancel;
+  final VoidCallback? onDoctorTap;
 
   const AppointmentCard({
     super.key,
@@ -27,6 +27,7 @@ class AppointmentCard extends StatelessWidget {
     required this.reason,
     this.canCancel = true,
     this.onCancel,
+    this.onDoctorTap,
   });
 
   String _formatDate() {
@@ -44,9 +45,7 @@ class AppointmentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
-
     final imageUrl = doctorProfilePicture ?? '';
-
     const primaryColor = Color(0xFF18537F);
 
     return ValueListenableBuilder(
@@ -71,6 +70,7 @@ class AppointmentCard extends StatelessWidget {
             ),
             child: Column(
               children: [
+                // هيدر التاريخ
                 Container(
                   width: double.infinity,
                   padding: EdgeInsets.symmetric(vertical: r.h(10)),
@@ -106,33 +106,39 @@ class AppointmentCard extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Doctor image
-                      CircleAvatar(
-                        radius: r.w(26),
-                        backgroundImage: imageUrl.isNotEmpty
-                            ? NetworkImage(imageUrl)
-                            : const AssetImage("images/doctor_avatar.png")
-                                as ImageProvider,
+                      GestureDetector(
+                        onTap: onDoctorTap,
+                        child: CircleAvatar(
+                          radius: r.w(26),
+                          backgroundImage: imageUrl.isNotEmpty
+                              ? NetworkImage(imageUrl)
+                              : const AssetImage('images/doctor_avatar.png')
+                                  as ImageProvider,
+                        ),
                       ),
-
                       SizedBox(width: r.w(12)),
-
-                      // Doctor info
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              doctorName,
-                              style: TextStyle(
-                                fontSize: r.sp(15),
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black87,
+                            GestureDetector(
+                              onTap: onDoctorTap,
+                              child: Text(
+                                doctorName,
+                                style: TextStyle(
+                                  fontSize: r.sp(15),
+                                  fontWeight: FontWeight.w700,
+                                  color: onDoctorTap != null
+                                      ? primaryColor
+                                      : Colors.black87,
+                                  decoration: onDoctorTap != null
+                                      ? TextDecoration.underline
+                                      : TextDecoration.none,
+                                  decorationColor: primaryColor,
+                                ),
                               ),
                             ),
-
                             SizedBox(height: r.h(6)),
-
                             Text(
                               reason,
                               style: TextStyle(
@@ -143,7 +149,6 @@ class AppointmentCard extends StatelessWidget {
                           ],
                         ),
                       ),
-
                       if (canCancel)
                         InkWell(
                           onTap: onCancel,
@@ -178,5 +183,3 @@ class AppointmentCard extends StatelessWidget {
     );
   }
 }
-
-

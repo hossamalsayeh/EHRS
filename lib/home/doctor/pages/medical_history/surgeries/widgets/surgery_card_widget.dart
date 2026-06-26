@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -6,37 +5,48 @@ import 'package:ehr_app/core/models/surgery_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/cubits/surgeries/surgeries_cubit.dart';
 import 'package:ehr_app/home/doctor/pages/medical_history/surgeries/pages/add_surgery_page.dart';
+import 'package:ehr_app/home/doctor/pages/medical_history/medical_records/pages/record_patient_profile_page.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
- 
+
 class SurgeryCardWidget extends StatelessWidget {
   final SurgeryModel surgery;
   final Responsive resp;
   final VoidCallback onUpdated;
- 
+
   const SurgeryCardWidget({
     super.key,
     required this.surgery,
     required this.resp,
     required this.onUpdated,
   });
- 
+
+  void _openPatientProfile(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecordPatientProfilePage(
+          patient: surgery.toPatientSummary(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = resp;
     final primaryColor = Theme.of(context).primaryColor;
- 
+
     final bool hasPatientImage = surgery.patientImage != null &&
         surgery.patientImage!.isNotEmpty &&
         surgery.patientImage!.startsWith('http');
- 
+
     return ValueListenableBuilder<String>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, _, __) {
         return Directionality(
           textDirection: LocaleHelper.getTextDirection(),
           child: Container(
-            margin: EdgeInsets.symmetric(
-                horizontal: r.w(16), vertical: r.h(8)),
+            margin: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(8)),
             padding: EdgeInsets.all(r.w(16)),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -55,30 +65,36 @@ class SurgeryCardWidget extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    CircleAvatar(
-                      radius: r.sp(22),
-                      backgroundColor: primaryColor.withOpacity(0.1),
-                      backgroundImage: hasPatientImage
-                          ? NetworkImage(surgery.patientImage!)
-                              as ImageProvider
-                          : const AssetImage('images/patient.avif'),
-                      onBackgroundImageError:
-                          hasPatientImage ? (_, __) {} : null,
+                    GestureDetector(
+                      onTap: () => _openPatientProfile(context),
+                      child: CircleAvatar(
+                        radius: r.sp(22),
+                        backgroundColor: primaryColor.withOpacity(0.1),
+                        backgroundImage: hasPatientImage
+                            ? NetworkImage(surgery.patientImage!)
+                                as ImageProvider
+                            : const AssetImage('images/patient.avif'),
+                        onBackgroundImageError:
+                            hasPatientImage ? (_, __) {} : null,
+                      ),
                     ),
                     SizedBox(width: r.w(12)),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            surgery.patientName ??
-                                LocaleHelper.tr("unknownPatient"),
-                            style: TextStyle(
-                              fontSize: r.sp(15),
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF1A1A2E),
+                          GestureDetector(
+                            onTap: () => _openPatientProfile(context),
+                            child: Text(
+                              surgery.patientName ??
+                                  LocaleHelper.tr("unknownPatient"),
+                              style: TextStyle(
+                                fontSize: r.sp(15),
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF1A1A2E),
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: r.h(6)),
                           Wrap(
@@ -98,7 +114,6 @@ class SurgeryCardWidget extends StatelessWidget {
                         ],
                       ),
                     ),
- 
                     GestureDetector(
                       onTap: () {
                         final cubit = context.read<SurgeriesCubit>();
@@ -127,16 +142,10 @@ class SurgeryCardWidget extends StatelessWidget {
                     ),
                   ],
                 ),
- 
                 SizedBox(height: r.h(14)),
-                Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Colors.grey.shade100),
+                Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
                 SizedBox(height: r.h(14)),
- 
                 _sectionTitle(r, surgery.surgeryType, primaryColor),
- 
                 if (surgery.notes.isNotEmpty) ...[
                   SizedBox(height: r.h(10)),
                   _contentBox(r, surgery.notes, primaryColor),
@@ -148,7 +157,7 @@ class SurgeryCardWidget extends StatelessWidget {
       },
     );
   }
- 
+
   Widget _badge(
     Responsive r, {
     required IconData icon,
@@ -157,8 +166,7 @@ class SurgeryCardWidget extends StatelessWidget {
     required Color primaryColor,
   }) {
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
+      padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
       decoration: BoxDecoration(
         color: primaryColor.withOpacity(0.07),
         border: Border.all(color: primaryColor.withOpacity(0.18)),
@@ -170,8 +178,7 @@ class SurgeryCardWidget extends StatelessWidget {
           Icon(icon, size: r.sp(11), color: primaryColor),
           SizedBox(width: r.w(4)),
           Text("$label: ",
-              style:
-                  TextStyle(fontSize: r.sp(10), color: primaryColor)),
+              style: TextStyle(fontSize: r.sp(10), color: primaryColor)),
           Text(value,
               style: TextStyle(
                   fontSize: r.sp(10),
@@ -181,12 +188,11 @@ class SurgeryCardWidget extends StatelessWidget {
       ),
     );
   }
- 
+
   Widget _dateBadge(Responsive r,
       {required DateTime date, required Color primaryColor}) {
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
+      padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
       decoration: BoxDecoration(
         color: primaryColor.withOpacity(0.07),
         border: Border.all(color: primaryColor.withOpacity(0.18)),
@@ -209,7 +215,7 @@ class SurgeryCardWidget extends StatelessWidget {
       ),
     );
   }
- 
+
   Widget _sectionTitle(Responsive r, String title, Color primaryColor) {
     return Row(
       children: [
@@ -235,7 +241,7 @@ class SurgeryCardWidget extends StatelessWidget {
       ],
     );
   }
- 
+
   Widget _contentBox(Responsive r, String text, Color primaryColor) {
     return Container(
       width: double.infinity,
@@ -249,10 +255,8 @@ class SurgeryCardWidget extends StatelessWidget {
         text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-            fontSize: r.sp(13), color: const Color(0xFF333333)),
+        style: TextStyle(fontSize: r.sp(13), color: const Color(0xFF333333)),
       ),
     );
   }
 }
-

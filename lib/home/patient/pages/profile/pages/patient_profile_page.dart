@@ -33,7 +33,6 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
 
   Future<void> _pickImage() async {
     if (widget.isReadOnly) return;
-    // الـ cubit بيعمل الـ pick والـ upload للـ API
     await context.read<PatientCubit>().pickAndUpdateImage();
   }
 

@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/cubits/auth/auth_cubit.dart';
 import 'package:ehr_app/cubits/auth/auth_state.dart';
@@ -7,29 +6,29 @@ import 'package:flutter/material.dart';
 import 'package:ehr_app/auth/widgets/password_confirm_field.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
- 
+
 class ResetPasswordPage extends StatefulWidget {
   final String email;
   final String token;
- 
+
   const ResetPasswordPage({
     super.key,
     required this.email,
     required this.token,
   });
- 
+
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
 }
- 
+
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmController = TextEditingController();
- 
+
   String? _passwordError;
- 
+
   OverlayEntry? _overlay;
- 
+
   @override
   void dispose() {
     passwordController.dispose();
@@ -37,12 +36,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     _removeOverlay();
     super.dispose();
   }
- 
+
   void _removeOverlay() {
     _overlay?.remove();
     _overlay = null;
   }
- 
+
   void _showTopMessage(String text, {bool isError = true}) {
     _removeOverlay();
     final overlay = Overlay.of(context);
@@ -79,16 +78,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       isError
                           ? Icons.error_outline
                           : Icons.check_circle_outline,
-                      color:
-                          isError ? const Color(0xffFF4D4F) : Colors.green,
+                      color: isError ? const Color(0xffFF4D4F) : Colors.green,
                       size: 22,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         text,
-                        textAlign:
-                            isArabic ? TextAlign.right : TextAlign.left,
+                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -107,15 +104,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     overlay.insert(_overlay!);
     Future.delayed(const Duration(seconds: 3), _removeOverlay);
   }
- 
+
   @override
   Widget build(BuildContext context) {
     if (widget.email.isEmpty || widget.token.isEmpty) {
       Future.microtask(() => Navigator.pop(context));
     }
- 
+
     final responsive = Responsive(context);
- 
+
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthResetPasswordSuccess) {
@@ -130,7 +127,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       },
       builder: (context, state) {
         final cubit = context.read<AuthCubit>();
- 
+
         return Scaffold(
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
           backgroundColor: Colors.grey[50],
@@ -147,15 +144,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     SizedBox(height: responsive.h(5)),
                     Container(
                       width: double.infinity,
-                      margin: EdgeInsets.symmetric(
-                          horizontal: responsive.w(80)),
+                      margin:
+                          EdgeInsets.symmetric(horizontal: responsive.w(80)),
                       child: ClipRRect(
                         borderRadius: BorderRadius.only(
                           topLeft: Radius.circular(responsive.w(25)),
                           topRight: Radius.circular(responsive.w(25)),
                         ),
                         child: Image.asset(
-                          'images/logo.jpeg',
+                          'images/backgg.jpg',
                           fit: BoxFit.cover,
                           height: responsive.sp(90),
                         ),
@@ -170,14 +167,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       ),
                     ),
                     SizedBox(height: responsive.h(20)),
- 
                     PasswordConfirmFields(
                       passwordController: passwordController,
                       confirmController: confirmController,
                       responsive: responsive,
                       passwordError: _passwordError,
                     ),
- 
                     SizedBox(height: responsive.h(20)),
                     SizedBox(
                       width: double.infinity,
@@ -193,31 +188,29 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         onPressed: state is AuthLoading
                             ? null
                             : () {
-                                final pass =
-                                    passwordController.text.trim();
-                                final confirm =
-                                    confirmController.text.trim();
- 
+                                final pass = passwordController.text.trim();
+                                final confirm = confirmController.text.trim();
+
                                 setState(() => _passwordError = null);
- 
+
                                 if (pass.isEmpty || confirm.isEmpty) {
                                   _showTopMessage(
                                       LocaleHelper.tr('completeFields'));
                                   return;
                                 }
- 
+
                                 if (!AuthCubit.isStrongPassword(pass)) {
                                   setState(() => _passwordError =
-                                      LocaleHelper.tr('weakPasswordHint'));
+                                      LocaleHelper.tr('weakPassword'));
                                   return;
                                 }
- 
+
                                 if (pass != confirm) {
                                   _showTopMessage(
                                       LocaleHelper.tr('passwordMismatch'));
                                   return;
                                 }
- 
+
                                 cubit.resetPassword(
                                   email: widget.email,
                                   token: widget.token,
@@ -246,4 +239,3 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     );
   }
 }
-

@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.9.2
+  sdk: ^3.5.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,12 +30,14 @@ environment:
 dependencies:
   photo_view: ^0.15.0
   image_picker: 1.2.1
+  http: ^1.2.0
+  file_picker: ^8.0.0
   flutter:
     sdk: flutter
   dio: ^5.4.0
   shared_preferences: ^2.2.2
   intl: 0.20.2  #
-  font_awesome_flutter: ^10.1.0  #
+  font_awesome_flutter: ^11.0.0  #
   open_filex: ^4.3.4
   path_provider: ^2.1.2
 
@@ -88,6 +90,10 @@ flutter:
   assets:
     - images/
     - assets/
+    - assets/images/
+    - assets/images/onboarding/
+    - assets/icon/
+    - assets/splash.png
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
@@ -116,10 +122,14 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 flutter_native_splash:
-  color: "#ffffff"             # الخلفية بيضاء
-  image: assets/splash.png     # الصورة
+  color: "#ffffff"
+  image: assets/splash.png
   android: true
   ios: true
   android_gravity: center
   ios_content_mode: scaleAspectFit
-  fullscreen: true    # إزالة مشاكل الخلفية عند الانتقال للـ UI
+  fullscreen: true
+  android_12:
+    color: "#ffffff"
+    image: assets/splash.png
+    icon_background_color: "#ffffff"# إزالة مشاكل الخلفية عند الانتقال للـ UI

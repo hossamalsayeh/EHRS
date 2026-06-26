@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'package:ehr_app/core/constants/app_lookup_tables.dart';
 import 'package:ehr_app/core/design_system/app_theme.dart';
@@ -8,27 +7,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
 import 'package:ehr_app/cubits/doctor/doctor_cubit.dart';
 import 'edit_doctor_profile_page.dart';
- 
+
 class DoctorProfilePage extends StatefulWidget {
   final String doctorId;
   const DoctorProfilePage({super.key, required this.doctorId});
- 
+
   @override
   State<DoctorProfilePage> createState() => _DoctorProfilePageState();
 }
- 
+
 class _DoctorProfilePageState extends State<DoctorProfilePage> {
   late Responsive resp;
- 
+
   @override
   void initState() {
     super.initState();
     context.read<DoctorCubit>().loadDoctor(widget.doctorId);
   }
- 
+
   String _translateSpecialty(String raw) =>
       LocaleHelper.translateLookup(raw, AppLookupTables.specialties);
- 
+
   String _translateArea(String raw) {
     final entry = AppLookupTables.areas.entries.firstWhere(
       (e) => e.value['en'] == raw || e.value['ar'] == raw,
@@ -36,7 +35,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
     );
     return LocaleHelper.isRTL() ? entry.value['ar']! : entry.value['en']!;
   }
- 
+
   ImageProvider _buildDoctorImage(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) {
       return const AssetImage('images/doctor_avatar.png');
@@ -46,11 +45,11 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
     }
     return FileImage(File(imagePath));
   }
- 
+
   @override
   Widget build(BuildContext context) {
     resp = Responsive(context);
- 
+
     return BlocBuilder<DoctorCubit, DoctorState>(
       builder: (context, state) {
         if (state is DoctorLoading) {
@@ -58,24 +57,25 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
- 
+
         final doctor = context.read<DoctorCubit>().currentDoctor;
- 
+
         if (doctor == null) {
           return Scaffold(
             body: Center(child: Text(LocaleHelper.tr('doctorNotFound'))),
           );
         }
- 
+
         final screenHeight = MediaQuery.of(context).size.height;
         final screenWidth = MediaQuery.of(context).size.width;
         final isLandscape = screenWidth > screenHeight;
-        final minScreenDim = screenHeight < screenWidth ? screenHeight : screenWidth;
+        final minScreenDim =
+            screenHeight < screenWidth ? screenHeight : screenWidth;
         final avatarRadius = minScreenDim * (isLandscape ? 0.22 : 0.16);
         final cameraRadius = avatarRadius * 0.28;
         final imageOffsetTop = minScreenDim * 0.01;
         final containerMarginTop = avatarRadius * 1.3;
- 
+
         return Directionality(
           textDirection:
               LocaleHelper.isRTL() ? TextDirection.rtl : TextDirection.ltr,
@@ -150,11 +150,13 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                     child: Column(
                       children: [
                         SizedBox(height: avatarRadius * 0.6),
-                        Text(doctor.name,
+                        Text(
+                          doctor.name,
                           style: TextStyle(
                             fontSize: resp.sp(14),
                             fontWeight: FontWeight.bold,
-                          )),
+                          ),
+                        ),
                         SizedBox(height: resp.h(6)),
                         Container(
                           padding: EdgeInsets.symmetric(
@@ -168,7 +170,8 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                           child: Text(
                             _translateSpecialty(doctor.specialty),
                             style: TextStyle(
-                                color: AppTheme.primaryColor, fontSize: resp.sp(12)),
+                                color: AppTheme.primaryColor,
+                                fontSize: resp.sp(12)),
                           ),
                         ),
                         SizedBox(height: resp.h(8)),
@@ -178,25 +181,35 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                             Icon(Icons.location_on,
                                 size: resp.sp(16), color: Colors.grey),
                             SizedBox(width: resp.w(4)),
-
-                            Text(_translateArea(doctor.area ?? ''), 
-
+                            Text(
+                              _translateArea(doctor.area ?? ''),
                               style: TextStyle(
-                                  color: Colors.grey, fontSize: resp.sp(14))),
+                                  color: Colors.grey, fontSize: resp.sp(14)),
+                            ),
                           ],
                         ),
                         SizedBox(height: resp.h(12)),
-                        _infoCard(Icons.badge, LocaleHelper.tr('medical_license'),
+                        _infoCard(
+                            Icons.badge,
+                            LocaleHelper.tr('medical_license'),
                             doctor.medicalLicense),
                         _infoCard(Icons.phone, LocaleHelper.tr('phone'),
                             doctor.phone),
                         _infoCard(Icons.email, LocaleHelper.tr('email'),
                             doctor.email),
-                        _infoCard(Icons.apartment,
+                        _infoCard(
+                            Icons.apartment,
                             LocaleHelper.tr('affiliatedhospital'),
                             doctor.hospital),
+                        if (doctor.age != null)
+                          _infoCard(
+                            Icons.cake,
+                            LocaleHelper.tr('age'),
+                            doctor.age.toString(),
+                          ),
                         _infoCard(Icons.info, LocaleHelper.tr('about'),
-                            doctor.about ?? '', multiline: true),
+                            doctor.about ?? '',
+                            multiline: true),
                         SizedBox(height: resp.h(30)),
                       ],
                     ),
@@ -214,8 +227,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                             backgroundColor: const Color(0xffFAFAFA),
                             child: CircleAvatar(
                               radius: avatarRadius * 0.93,
-                              backgroundImage:
-                                  _buildDoctorImage(doctor.image),
+                              backgroundImage: _buildDoctorImage(doctor.image),
                             ),
                           ),
                           _PressableIcon(
@@ -226,7 +238,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                               radius: cameraRadius,
                               backgroundColor: const Color(0xffFAFAFA),
                               child: Icon(Icons.camera_alt,
-                                size: cameraRadius * 1.2, color: Colors.blue),
+                                  size: cameraRadius * 1.2, color: Colors.blue),
                             ),
                           ),
                         ],
@@ -241,7 +253,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
       },
     );
   }
- 
+
   Widget _infoCard(IconData icon, String title, String value,
       {bool multiline = false}) {
     final r = resp;
@@ -280,19 +292,19 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
     );
   }
 }
- 
+
 class _PressableIcon extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
   const _PressableIcon({required this.child, required this.onTap});
- 
+
   @override
   State<_PressableIcon> createState() => _PressableIconState();
 }
- 
+
 class _PressableIconState extends State<_PressableIcon> {
   bool _pressed = false;
- 
+
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
@@ -313,4 +325,3 @@ class _PressableIconState extends State<_PressableIcon> {
     );
   }
 }
-

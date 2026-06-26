@@ -1,39 +1,39 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ehr_app/core/config/app_config.dart';
 import 'package:ehr_app/core/models/surgery_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/core/constants/app_lookup_tables.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
- 
+
 class PatientSurgeryCardWidget extends StatelessWidget {
   final SurgeryModel surgery;
   final Responsive resp;
- 
+
   const PatientSurgeryCardWidget({
     super.key,
     required this.surgery,
     required this.resp,
   });
- 
-  static const String _baseUrl = 'http://192.168.1.17:5175';
- 
+
+  static const String _baseUrl = AppConfig.serverUrl;
+
   String? _fixImageUrl(String? path) {
     if (path == null || path.isEmpty) return null;
     if (path.startsWith('http')) return path;
     return '$_baseUrl$path';
   }
- 
+
   @override
   Widget build(BuildContext context) {
     final r = resp;
     final primaryColor = Theme.of(context).primaryColor;
- 
+
     final String? imageUrl = _fixImageUrl(surgery.doctorImage);
     final bool hasImage = imageUrl != null;
     final String doctorName = surgery.doctorName ?? 'Unknown Doctor';
     final String doctorSpecialty = surgery.doctorSpecialization ?? '';
- 
+
     return ValueListenableBuilder<String>(
       valueListenable: LocaleHelper.languageNotifier,
       builder: (context, _, __) {
@@ -64,8 +64,7 @@ class PatientSurgeryCardWidget extends StatelessWidget {
                       backgroundImage: hasImage
                           ? NetworkImage(imageUrl!) as ImageProvider
                           : const AssetImage('images/doctor_avatar.png'),
-                      onBackgroundImageError:
-                          hasImage ? (_, __) {} : null,
+                      onBackgroundImageError: hasImage ? (_, __) {} : null,
                     ),
                     SizedBox(width: r.w(10)),
                     Column(
@@ -94,24 +93,17 @@ class PatientSurgeryCardWidget extends StatelessWidget {
                     ),
                   ],
                 ),
- 
                 SizedBox(height: r.h(12)),
-                Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Colors.grey.shade100),
+                Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
                 SizedBox(height: r.h(12)),
- 
                 _sectionTitle(r, surgery.surgeryType, primaryColor),
                 SizedBox(height: r.h(6)),
- 
                 Container(
                   padding: EdgeInsets.symmetric(
                       horizontal: r.w(8), vertical: r.h(4)),
                   decoration: BoxDecoration(
                     color: primaryColor.withOpacity(0.07),
-                    border: Border.all(
-                        color: primaryColor.withOpacity(0.18)),
+                    border: Border.all(color: primaryColor.withOpacity(0.18)),
                     borderRadius: BorderRadius.circular(r.w(8)),
                   ),
                   child: Row(
@@ -130,7 +122,6 @@ class PatientSurgeryCardWidget extends StatelessWidget {
                     ],
                   ),
                 ),
- 
                 if (surgery.notes.isNotEmpty) ...[
                   SizedBox(height: r.h(10)),
                   _contentBox(r, surgery.notes, primaryColor),
@@ -142,7 +133,7 @@ class PatientSurgeryCardWidget extends StatelessWidget {
       },
     );
   }
- 
+
   Widget _sectionTitle(Responsive r, String title, Color primaryColor) {
     return Row(
       children: [
@@ -168,7 +159,7 @@ class PatientSurgeryCardWidget extends StatelessWidget {
       ],
     );
   }
- 
+
   Widget _contentBox(Responsive r, String text, Color primaryColor) {
     return Container(
       width: double.infinity,
@@ -180,10 +171,8 @@ class PatientSurgeryCardWidget extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-            fontSize: r.sp(12), color: const Color(0xFF333333)),
+        style: TextStyle(fontSize: r.sp(12), color: const Color(0xFF333333)),
       ),
     );
   }
 }
-

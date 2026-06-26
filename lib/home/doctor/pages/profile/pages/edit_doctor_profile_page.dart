@@ -23,6 +23,8 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
   late TextEditingController hospitalCtrl;
   late TextEditingController aboutCtrl;
   late TextEditingController emailCtrl;
+  late TextEditingController birthDateCtrl;
+  late TextEditingController ageCtrl;
 
   Map<String, String>? selectedSpecialty;
   Map<String, String>? selectedArea;
@@ -30,38 +32,45 @@ class _EditDoctorProfilePageState extends State<EditDoctorProfilePage> {
   String? emailError;
   bool _saving = false;
 
-
-
   String _removePrefix(String name) {
-  return name.replaceFirst(RegExp(r'^(د\.|DR)\s*'), '').trim();
-}
+    return name.replaceFirst(RegExp(r'^(د\.|DR)\s*'), '').trim();
+  }
 
-bool _containsArabic(String text) {
-  return RegExp(r'[\u0600-\u06FF]').hasMatch(text);
-}
+  bool _containsArabic(String text) {
+    return RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+  }
 
-String _formatDoctorName(String name) {
-  final clean = name.trim();
-  final prefix = _containsArabic(clean) ? 'د.' : 'DR';
-  return '$prefix $clean';
-}
+  String _formatDoctorName(String name) {
+    final clean = name.trim();
+    final prefix = _containsArabic(clean) ? 'د.' : 'DR';
+    return '$prefix $clean';
+  }
 
-
+  void _updateAgeFromBirthDate(DateTime picked) {
+    final today = DateTime.now();
+    int age = today.year - picked.year;
+    if (today.month < picked.month ||
+        (today.month == picked.month && today.day < picked.day)) age--;
+    setState(() => ageCtrl.text = age.toString());
+  }
 
   @override
   void initState() {
     super.initState();
     final doctor = context.read<DoctorCubit>().currentDoctor;
 
-
     nameCtrl = TextEditingController(
-  text: _removePrefix(doctor?.name ?? ''),
-);
-
+      text: _removePrefix(doctor?.name ?? ''),
+    );
     phoneCtrl = TextEditingController(text: doctor?.phone ?? '');
     hospitalCtrl = TextEditingController(text: doctor?.hospital ?? '');
     aboutCtrl = TextEditingController(text: doctor?.about ?? '');
     emailCtrl = TextEditingController(text: doctor?.email ?? '');
+    birthDateCtrl =
+        TextEditingController(text: doctor?.birthDate ?? '');
+    ageCtrl = TextEditingController(
+      text: doctor?.age?.toString() ?? '',
+    );
 
     if (doctor?.specialty != null) {
       final match = AppLookupTables.specialties.entries.firstWhere(
@@ -93,6 +102,8 @@ String _formatDoctorName(String name) {
     hospitalCtrl.dispose();
     aboutCtrl.dispose();
     emailCtrl.dispose();
+    birthDateCtrl.dispose();
+    ageCtrl.dispose();
     super.dispose();
   }
 
@@ -123,26 +134,41 @@ String _formatDoctorName(String name) {
 
     setState(() => _saving = true);
 
-
     await context.read<DoctorCubit>().updateDoctor(
-  widget.doctorId,
-  {
-    // 'name': nameCtrl.text.trim(),
-    'name': _formatDoctorName(nameCtrl.text),
-    'phone': phoneCtrl.text.trim(),
-    'email': email,
-    'hospital': hospitalCtrl.text.trim(),
-    'about': aboutCtrl.text.trim(),
-    'specialty': selectedSpecialty?['en'],
-    'area': selectedArea?['en'],
-  },
-);
-
-
+      widget.doctorId,
+      {
+        'name': _formatDoctorName(nameCtrl.text),
+        'phone': phoneCtrl.text.trim(),
+        'email': email,
+        'hospital': hospitalCtrl.text.trim(),
+        'about': aboutCtrl.text.trim(),
+        'specialty': selectedSpecialty?['en'],
+        'area': selectedArea?['en'],
+        if (birthDateCtrl.text.trim().isNotEmpty)
+          'birthDate': birthDateCtrl.text.trim(),
+      },
+    );
 
     if (mounted) {
       setState(() => _saving = false);
       Navigator.pop(context);
+    }
+  }
+
+  Future<void> _pickBirthDate() async {
+    final initial = DateTime.tryParse(birthDateCtrl.text) ?? DateTime(1990);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      locale: LocaleHelper.currentLocale,
+    );
+    if (picked != null) {
+      setState(() {
+        birthDateCtrl.text = picked.toIso8601String().split('T')[0];
+        _updateAgeFromBirthDate(picked);
+      });
     }
   }
 
@@ -373,81 +399,87 @@ String _formatDoctorName(String name) {
     );
   }
 
-
-  InputDecoration _fieldDecoration(String hint, {String? errorText}) {
-    return InputDecoration(
-      hintText: hint,
-      errorText: errorText,
-      isDense: true,
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: resp.w(14),
-        vertical: resp.h(18),
-      ),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(resp.w(10)),
+  Widget _buildTextField(
+    TextEditingController ctrl,
+    String label, {
+    String? errorText,
+    TextInputType keyboardType = TextInputType.text,
+    int maxLines = 1,
+    List<TextInputFormatter>? inputFormatters,
+    bool readOnly = false,
+    Color? filledColor,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: resp.h(12)),
+      child: TextField(
+        controller: ctrl,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        readOnly: readOnly,
+        inputFormatters: inputFormatters,
+        textAlign: LocaleHelper.getTextAlign(),
+        style: TextStyle(fontSize: resp.sp(14)),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: errorText,
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: resp.w(14),
+            vertical: resp.h(18),
+          ),
+          filled: true,
+          fillColor: filledColor ?? Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+            borderSide: BorderSide(color: Colors.grey.shade400),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+            borderSide: const BorderSide(color: Colors.blue),
+          ),
+        ),
       ),
     );
   }
 
-
-
-
-
-
-Widget _buildTextField(
-  TextEditingController ctrl,
-  String label, {
-  String? errorText,
-  TextInputType keyboardType = TextInputType.text,
-  int maxLines = 1,
-  List<TextInputFormatter>? inputFormatters,
-  bool readOnly = false,
-  Color? filledColor,
-}) {
-  return Padding(
-    padding: EdgeInsets.only(bottom: resp.h(12)),
-    child: TextField(
-      controller: ctrl,
-      keyboardType: keyboardType,
-      maxLines: maxLines,
-      readOnly: readOnly,
-      inputFormatters: inputFormatters,
-      textAlign: LocaleHelper.getTextAlign(),
-      style: TextStyle(fontSize: resp.sp(14)),
-      decoration: InputDecoration(
-        labelText: label, 
-        errorText: errorText,
-
-        floatingLabelBehavior: FloatingLabelBehavior.auto, 
-
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: resp.w(14),
-          vertical: resp.h(18),
-        ),
-
-        filled: true,
-        fillColor: filledColor ?? Colors.white,
-
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(resp.w(10)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(resp.w(10)),
-          borderSide: BorderSide(color: Colors.grey.shade400),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(resp.w(10)),
-          borderSide: BorderSide(color: Colors.blue),
+  Widget _buildDateField() {
+    return Padding(
+      padding: EdgeInsets.only(bottom: resp.h(12)),
+      child: TextField(
+        controller: birthDateCtrl,
+        readOnly: true,
+        textAlign: LocaleHelper.getTextAlign(),
+        style: TextStyle(fontSize: resp.sp(14)),
+        onTap: _pickBirthDate,
+        decoration: InputDecoration(
+          labelText: LocaleHelper.tr('date_of_birth'),
+          suffixIcon: const Icon(Icons.calendar_today),
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: resp.w(14),
+            vertical: resp.h(18),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+            borderSide: BorderSide(color: Colors.grey.shade400),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(resp.w(10)),
+            borderSide: const BorderSide(color: Colors.blue),
+          ),
         ),
       ),
-    ),
-  );
-
-
-
+    );
   }
 
   Widget _buildDropdownTile({
@@ -458,6 +490,7 @@ Widget _buildTextField(
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        margin: EdgeInsets.only(bottom: resp.h(12)),
         padding: EdgeInsets.symmetric(
           horizontal: resp.w(12),
           vertical: resp.h(14),
@@ -484,18 +517,6 @@ Widget _buildTextField(
     );
   }
 
-  Widget _sectionLabel(String text) => Padding(
-        padding: EdgeInsets.only(bottom: resp.h(6)),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: resp.sp(13),
-            color: Colors.grey[600],
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     resp = Responsive(context);
@@ -506,8 +527,7 @@ Widget _buildTextField(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
           centerTitle: true,
-         title: Text(LocaleHelper.tr('edit_profile')),
-
+          title: Text(LocaleHelper.tr('edit_profile')),
         ),
         body: GestureDetector(
           onTap: () => FocusScope.of(context).unfocus(),
@@ -518,14 +538,8 @@ Widget _buildTextField(
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
-
-
-
-
               children: [
                 _buildTextField(nameCtrl, LocaleHelper.tr('name')),
-                SizedBox(height: resp.h(14)),
 
                 _buildTextField(
                   emailCtrl,
@@ -533,7 +547,6 @@ Widget _buildTextField(
                   errorText: emailError,
                   keyboardType: TextInputType.emailAddress,
                 ),
-                SizedBox(height: resp.h(14)),
 
                 _buildTextField(
                   phoneCtrl,
@@ -541,31 +554,39 @@ Widget _buildTextField(
                   keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 ),
-                SizedBox(height: resp.h(14)),
 
-                _buildTextField(hospitalCtrl, LocaleHelper.tr('affiliatedhospital')),
-                SizedBox(height: resp.h(14)),
+                _buildTextField(
+                    hospitalCtrl, LocaleHelper.tr('affiliatedhospital')),
 
                 _buildDropdownTile(
                   label: _localizedSpecialty(selectedSpecialty),
                   hasValue: selectedSpecialty != null,
                   onTap: _showSpecialtySheet,
                 ),
-                SizedBox(height: resp.h(14)),
 
- 
                 _buildDropdownTile(
                   label: _localizedArea(selectedArea),
                   hasValue: selectedArea != null,
                   onTap: _showAreaSheet,
                 ),
-                SizedBox(height: resp.h(14)),
+
+                // تاريخ الميلاد - بيختار منه والعمر بيتحسب تلقائي
+                _buildDateField(),
+
+                // العمر - read only بيتحسب من تاريخ الميلاد
+                _buildTextField(
+                  ageCtrl,
+                  LocaleHelper.tr('age'),
+                  readOnly: true,
+                  filledColor: Colors.grey.shade200,
+                ),
 
                 _buildTextField(
                   aboutCtrl,
                   LocaleHelper.tr('about'),
                   maxLines: 4,
                 ),
+
                 SizedBox(height: resp.h(30)),
 
                 SizedBox(
@@ -574,7 +595,6 @@ Widget _buildTextField(
                   child: ElevatedButton(
                     onPressed: _saving ? null : _save,
                     style: ElevatedButton.styleFrom(
-                      // backgroundColor: Colors.blue,
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(resp.w(12)),
@@ -607,5 +627,18 @@ Widget _buildTextField(
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

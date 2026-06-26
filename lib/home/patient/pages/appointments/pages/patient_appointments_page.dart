@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/cubits/patient/patient_dashboard_cubit.dart';
+import 'package:ehr_app/home/patient/pages/appointments/pages/doctor_public_profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
@@ -57,6 +58,17 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
       orElse: () => MapEntry('', {'en': serverText, 'ar': serverText}),
     );
     return LocaleHelper.isRTL() ? entry.value['ar']! : entry.value['en']!;
+  }
+
+  void _openDoctorProfile(AppointmentModel item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DoctorPublicProfilePage(
+          doctor: item.toDoctorProfileMap(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -131,17 +143,17 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                             date: item.date,
                             reason: _localizedReason(item.reasonForVisit),
                             canCancel: canCancel,
+                            onDoctorTap: () => _openDoctorProfile(item),
                             onCancel: canCancel
                                 ? () => context
-                                      .read<AppointmentsCubit>()
-                                      .cancelAppointment(
-                                        appointmentId: item.appointmentId,
-                                        patientId: widget.patientId,
-                                      )
+                                    .read<AppointmentsCubit>()
+                                    .cancelAppointment(
+                                      appointmentId: item.appointmentId,
+                                      patientId: widget.patientId,
+                                    )
                                 : null,
                           );
                         }),
-
                         if (upcoming.isNotEmpty && past.isNotEmpty)
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: r.h(20)),
@@ -150,7 +162,6 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                               color: Colors.grey.shade300,
                             ),
                           ),
-
                         ...past.map(
                           (item) => AppointmentCard(
                             doctorId: item.doctorId,
@@ -161,6 +172,7 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
                             date: item.date,
                             reason: _localizedReason(item.reasonForVisit),
                             canCancel: false,
+                            onDoctorTap: () => _openDoctorProfile(item),
                             onCancel: null,
                           ),
                         ),
@@ -179,25 +191,6 @@ class _PatientAppointmentsPageState extends State<PatientAppointmentsPage>
   }
 
   Widget _buildAddButton(Responsive r, double size) {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     return GestureDetector(
       onTapDown: (_) => _buttonController.reverse(),
       onTapUp: (_) async {

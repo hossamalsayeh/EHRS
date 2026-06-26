@@ -1,4 +1,3 @@
-
 import 'package:ehr_app/core/design_system/app_theme.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:flutter/material.dart';
@@ -20,19 +19,17 @@ class ImagingCard extends StatelessWidget {
     final radiology = record.radiology;
     if (radiology == null) return const SizedBox();
 
-    final bool hasReport =
-        (record.clinicalNotes ?? '').isNotEmpty;
+    final bool hasReport = (record.clinicalNotes ?? '').isNotEmpty;
 
     final DateTime scanDate =
         DateTime.tryParse(radiology.date.toString()) ?? DateTime.now();
 
-    final String formattedDate =
-        DateFormat('dd/MM/yyyy').format(scanDate);
+    final String formattedDate = DateFormat('dd/MM/yyyy').format(scanDate);
 
     final imageUrl = radiology.imageUrl;
+    final downloadUrl = radiology.downloadUrl;
 
-    final bool hasValidUrl =
-        imageUrl.isNotEmpty && imageUrl.startsWith('http');
+    final bool hasValidUrl = imageUrl.isNotEmpty && imageUrl.startsWith('http');
 
     return ValueListenableBuilder(
       valueListenable: LocaleHelper.languageNotifier,
@@ -86,6 +83,7 @@ class ImagingCard extends StatelessWidget {
                             MaterialPageRoute(
                               builder: (_) => RadiologyImageViewerPage(
                                 imageUrl: imageUrl,
+                                downloadUrl: downloadUrl,
                                 scanDate: formattedDate,
                               ),
                             ),
@@ -139,5 +137,3 @@ class ImagingCard extends StatelessWidget {
     );
   }
 }
-
-

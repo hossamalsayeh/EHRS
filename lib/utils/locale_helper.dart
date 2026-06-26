@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LocaleHelper {
+  static const String _langKey = 'selected_language';
   static String _currentLanguage = 'en';
 
   static ValueNotifier<String> languageNotifier = ValueNotifier(
     _currentLanguage,
   );
 
-  static void changeLanguage(String lang) {
-    if (lang == 'ar' || lang == 'en') {
-      _currentLanguage = lang;
+  static Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_langKey);
+    if (saved == 'ar' || saved == 'en') {
+      _currentLanguage = saved!;
       languageNotifier.value = _currentLanguage;
     }
   }
 
-  static void toggleLanguage() {
+  static Future<void> changeLanguage(String lang) async {
+    if (lang == 'ar' || lang == 'en') {
+      _currentLanguage = lang;
+      languageNotifier.value = _currentLanguage;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_langKey, lang);
+    }
+  }
+
+  static Future<void> toggleLanguage() async {
     _currentLanguage = _currentLanguage == 'ar' ? 'en' : 'ar';
     languageNotifier.value = _currentLanguage;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_langKey, _currentLanguage);
   }
 
   static Locale get currentLocale => Locale(_currentLanguage);
@@ -37,54 +52,30 @@ class LocaleHelper {
     return isRTL() ? Alignment.centerRight : Alignment.centerLeft;
   }
 
-  // static String mapApiError(Map<String, dynamic>? data) {
-  //   if (data == null) return tr('error');
-
-  //   final error = (data['error'] ?? '').toString().toLowerCase();
-  //   final message = (data['message'] ?? '').toString().toLowerCase();
-
-  //   if (error.contains('too many') || message.contains('rate limit')) {
-  //     return tr('tooManyAttempts');
-  //   }
-
-  //   if (message.contains('invalid')) {
-  //     return tr('invalidCredentials');
-  //   }
-
-  //   if (message.contains('not found')) {
-  //     return tr('emailNotFoundlogin');
-  //   }
-
-  //   return tr('error');
-  // }
-
   static String mapApiError(Map<String, dynamic>? data) {
-  if (data == null) return tr('error');
+    if (data == null) return tr('error');
 
-  final error = (data['error'] ?? '').toString().toLowerCase();
-  final message = (data['message'] ?? '').toString().toLowerCase();
+    final error = (data['error'] ?? '').toString().toLowerCase();
+    final message = (data['message'] ?? '').toString().toLowerCase();
 
-  if (error.contains('too many') || message.contains('rate limit')) {
-    return tr('tooManyAttempts');
+    if (error.contains('too many') || message.contains('rate limit')) {
+      return tr('tooManyAttempts');
+    }
+
+    if (message.contains('already have a booking')) {
+      return tr('alreadyBooked');
+    }
+
+    if (message.contains('invalid')) {
+      return tr('invalidCredentials');
+    }
+
+    if (message.contains('not found')) {
+      return tr('emailNotFoundlogin');
+    }
+
+    return tr('error');
   }
-
-  if (message.contains('already have a booking')) {
-    return tr('alreadyBooked');
-  }
-
-  if (message.contains('invalid')) {
-    return tr('invalidCredentials');
-  }
-
-  if (message.contains('not found')) {
-    return tr('emailNotFoundlogin');
-  }
-
-  return tr('error');
-}
-
-
-
 
   static Map<String, Map<String, String>> translations = {
     'ar': {
@@ -101,7 +92,6 @@ class LocaleHelper {
           'إعدادات النظام.  ادارة المستخدمين. \nتقارير التشغيل.',
       'patientDescription': 'الوصول للسجل.  نتائج الفحوصات . \nادارة المواعيد.',
       'doctorDescription': 'سجل المرضى.  جداول المواعيد. \nوصفات طبية.',
-
       'login': 'تسجيل الدخول',
       'logout': 'تسجيل الخروج',
       'email': 'البريد الإلكتروني',
@@ -111,7 +101,6 @@ class LocaleHelper {
       'createNewAccount': 'إنشاء حساب جديد',
       'fillAllFields': 'من فضلك املأ كل البيانات',
       'loginSuccess': 'تم تسجيل الدخول بنجاح',
-
       'register': 'إنشاء حساب',
       'name': 'الاسم',
       'confirmPassword': 'تأكيد كلمة السر',
@@ -128,7 +117,6 @@ class LocaleHelper {
       'accountCreated': 'تم إنشاء الحساب بنجاح',
       'doctorAccountCreated': 'تم إنشاء حساب الطبيب بنجاح',
       'patientAccountCreated': 'تم إنشاء حساب المريض بنجاح',
-
       'send': 'إرسال',
       'verify': 'تحقق',
       'verifyCode': 'أدخل كود التحقق',
@@ -140,7 +128,6 @@ class LocaleHelper {
       'completeFields': 'من فضلك أكمل كل الحقول',
       'codeSent': 'تم إرسال كود التحقق',
       'passwordChanged': 'تم تغيير كلمة السر',
-
       'loginAdminTitle': 'تسجيل دخول مسؤول النظام',
       'loginDoctorTitle': 'تسجيل دخول الطبيب',
       'loginPatientTitle': 'تسجيل دخول المريض',
@@ -150,8 +137,7 @@ class LocaleHelper {
       'forgotPasswordTitle': 'نسيت كلمة السر؟',
       'verifyCodeTitle': 'أدخل كود التحقق',
       'resetPasswordTitle': 'تغيير كلمة السر',
-
-      'success': 'نجاح',
+      'success': 'تمت إضافة العملية بنجاح',
       'warning': 'تحذير',
       'loading': 'جاري التحميل...',
       'tryAgain': 'حاول مرة أخرى',
@@ -163,7 +149,6 @@ class LocaleHelper {
       'back': 'رجوع',
       'next': 'التالي',
       'done': 'تم',
-
       'dashboard': 'الرئيسية ',
       'personal_information': 'المعلومات الشخصية',
       'medical_history': 'التاريخ الطبي',
@@ -254,9 +239,7 @@ class LocaleHelper {
       "select_date": "اختيار التاريخ",
       "select_time": "اختيار الوقت",
       "confirm_booking": "تأكيد الحجز",
-
       "no_appointments": "لا يوجد مواعيد حالياً",
-
       "time": "الوقت",
       "search_doctor": "ابحث عن طبيب",
       "booking_hint": "اختر بيانات الحجز المناسبة لك",
@@ -323,10 +306,8 @@ class LocaleHelper {
       "south_sinai": "جنوب سيناء",
       "booking": "الحجز",
       "book_new_appointment": "حجز موعد جديد",
-
       "search_area": "ابحث عن المحافظة",
       "search_specialty": "ابحث عن التخصص",
-
       "today": "اليوم",
       "cardiology": "أمراض القلب",
       "dermatology": "الجلدية",
@@ -341,7 +322,6 @@ class LocaleHelper {
       "edit_chronic_diseases": "تعديل الأمراض المزمنة",
       "edit_allergies": "تعديل الحساسية",
       "edit_surgeries": "تعديل العمليات الجراحية",
-
       "doctorDashboard": "الرئيسية",
       "doctorAppointments": "الحجوزات",
       "doctorPatients": "المرضى",
@@ -363,7 +343,6 @@ class LocaleHelper {
       "completedLabel": "مكتمل",
       "waitingLabel": "قيد الانتظار",
       "noSpecialization": "لا توجد تخصص",
-
       "appointmentsPageTitle": "المواعيد",
       "upcomingTab": "القادمة",
       "pastTab": "الماضية",
@@ -371,7 +350,6 @@ class LocaleHelper {
       "markAsCompleted": "تعليم كمكتمل",
       "unknownPatient": "مريض غير معروف",
       "doctorLabel": "دكتور",
-
       "noRecordsFound": "لا توجد سجلات",
       "chooseFile": "اختر ملف",
       "enterPatientIdAndDiagnosis": "أدخل رقم المريض والتشخيص",
@@ -399,14 +377,13 @@ class LocaleHelper {
       "emailExists": "البريد الإلكتروني موجود بالفعل",
       "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
       "licenseMustBe8Digits": "يجب أن تتكون الرخصة الطبية من 8 أرقام",
-      "chooseSpecialty": "من فضلك اختر التخصص",
+      "chooseSpecialty": "  اختر التخصص",
       "licenseNotRegistered": "الرخصة الطبية غير مسجلة",
       "weakPassword":
           "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل وتشمل حرف كبير وحرف صغير ورقم ورمز",
       "nationalIdMustBe14Digits": "الرقم القومي يجب أن يكون 14 رقمًا",
       'noResultsFound': 'لا توجد نتائج',
       'searchSpecialty': 'ابحث عن التخصص',
-
       "chooseGovernorate": "اختر المحافظة",
       "doctorNotFound": "لم يتم العثور على الطبيب",
       "please_select_specialty_first": "يرجى اختيار التخصص أولاً",
@@ -419,7 +396,6 @@ class LocaleHelper {
       "addRecordButton": "+ إضافة سجل",
       "enterAtLeastOneOtherField":
           "الرجاء إدخال حقل واحد على الأقل من باقي البيانات",
-
       "appointmentCanceled": "هذا الحجز تم إلغاؤه",
       "appointmentDoesNotMatchPatient": "رقم الحجز لا يطابق المريض",
       "appointmentNotFound": "رقم الحجز غير موجود",
@@ -441,11 +417,9 @@ class LocaleHelper {
       "no_surgeries": "لا توجد عمليات",
       "no_recent_visits": "لا توجد زيارات حديثة",
       "searchByName": "البحث بالاسم",
-
       'tooManyAttempts': 'تم إدخال كلمة المرور خطأ عدة مرات، حاول بعد 60 ثانية',
       'emailNotFoundlogin': 'البريد الإلكتروني غير موجود',
       'errorlogin': 'حدث خطأ غير متوقع',
-      'invalidCredentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
       'error': 'حدث خطأ غير متوقع',
       'invalidCode': 'كود التحقق غير صحيح',
       'resetFailed': 'فشل في إعادة تعيين كلمة المرور',
@@ -454,28 +428,61 @@ class LocaleHelper {
       'unauthorized': 'غير مصرح لك',
       'notFound': 'غير موجود',
       'serverError': 'خطأ في السيرفر',
-
       'appointmentMismatch': 'الموعد لا يتطابق مع المريض',
-
       'operationNotAllowed': 'رقم المريض أو الموعد غير صحيح',
-
       'invalidData': 'بيانات غير صحيحة أو ناقصة',
       'invalidPatient': 'خطأ في بيانات المريض',
       'currentPassword': 'كلمة المرور الحالية',
       'weakPasswordHint':
-          'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير ورقم',
-          "registeredSuccessfully": "تم التسجيل بنجاح",
-  "registrationSubmitted": "تم إرسال طلب التسجيل",
-  "pendingApprovalMessage": "حسابك قيد مراجعة الإدارة، سيتم إشعارك عند الموافقة.",
-  "ok": "حسناً",
-  "licenseAlreadyExists": "رقم الرخصة الطبية مسجل بالفعل",
-"ssnAlreadyExists": "الرقم القومي مسجل بالفعل",
-"emailAlreadyExists": "البريد الإلكتروني مسجل بالفعل",
-"accountAlreadyExists": "هذا الحساب مسجل بالفعل",
-"missedLabel": "فائت",
-"alreadyBooked": "لديك موعد محجوز بالفعل مع هذا الطبيب في نفس اليوم",
+          'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير ورقم ورمز',
+      "registeredSuccessfully": "تم التسجيل بنجاح",
+      "registrationSubmitted": "تم إرسال طلب التسجيل",
+      "pendingApprovalMessage":
+          "حسابك قيد مراجعة الإدارة، سيتم إشعارك عند الموافقة.",
+      "ok": "حسناً",
+      "licenseAlreadyExists": "رقم الرخصة الطبية مسجل بالفعل",
+      "ssnAlreadyExists": "الرقم القومي مسجل بالفعل",
+      "emailAlreadyExists": "البريد الإلكتروني مسجل بالفعل",
+      "accountAlreadyExists": "هذا الحساب مسجل بالفعل",
+      "missedLabel": "فائت",
+      "alreadyBooked": "لديك موعد محجوز بالفعل مع هذا الطبيب في نفس اليوم",
+      'medibot_title': 'المساعد الطبي',
+      'medibot_online': 'متصل · جلسة آمنة',
+      'medibot_welcome': 'مرحباً بك في ميدي بوت',
+      'medibot_welcome_sub': 'مساعدك الصحي الذكي.\nكيف يمكنني مساعدتك اليوم؟',
+      'medibot_ai_assistant': 'مساعد طبي ذكي',
+      'medibot_hint': 'اسأل ميدي بوت أي شيء...',
+      'medibot_quick_1': 'متى موعدي القادم؟',
+      'medibot_quick_2': 'تجديد وصفتي الطبية',
+      'medibot_quick_3': 'اشرح لي آخر تقرير مختبر',
+      'medibot_quick_4': 'ابحث عن متخصص قريب مني',
+      'medibot_attach_gallery': 'المعرض',
+      'medibot_attach_camera': 'الكاميرا',
+      'medibot_attach_file': 'ملف',
+      'medibot_analyze_image': 'من فضلك حلل هذه الصورة.',
+      'medibot_error': 'حدث خطأ. يرجى المحاولة مجدداً.',
+      'medibot_connection_error': 'خطأ في الاتصال. يرجى التحقق من الإنترنت.',
+      'chooseArea': 'اختر المنطقة',
+      'fileSavedAt': 'تم حفظ الملف في',
+      'downloadSuccess': 'تم تنزيل الملف بنجاح',
+      'select': 'اختيار',
+      'logout_confirm_title': 'تسجيل الخروج',
+      'logout_confirm_message': 'هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟',
+      "onboard_title_1": "مرحبًا!",
+      "onboard_desc_1":
+          "احجز مواعيدك، وادخل على سجلاتك الطبية، وتابع رعايتك الصحية بسهولة.",
+      "onboard_title_2": "سجلاتك الطبية في إيدك",
+      "onboard_desc_2":
+          "اطّلع على روشتاتك ونتائج تحاليلك وتاريخك الطبي كامل في أي وقت ومن أي مكان.",
+      "onboard_title_3": "احجز أول موعد ليك",
+      "onboard_desc_3": "اختار الوقت والتاريخ المناسب للقاء دكتورك.",
+      "onboard_skip": "تخطي",
+      "onboard_next": "التالي",
+      "onboard_get_started": "ابدأ الآن!",
+      "invalidCredentials": "كلمة المرور الحالية غير صحيحة",
+      "invalidHeight": "الطول يجب أن يكون بين 1 و 250 سم",
+      "invalidWeight": "الوزن يجب أن يكون بين 1 و 300 كجم",
     },
-
     'en': {
       'chooseLanguage': 'Choose Language',
       'appTitle': 'Electronic Health Records System',
@@ -492,7 +499,6 @@ class LocaleHelper {
           'Access to Records. Test Results.\nAppointment Management',
       'doctorDescription':
           'Patient Records. Medical Prescriptions.\nAppointment Schedules.',
-
       'login': 'Login',
       'logout': 'Logout',
       'email': 'Email',
@@ -502,7 +508,6 @@ class LocaleHelper {
       'createNewAccount': 'Create New Account',
       'fillAllFields': 'Please fill all fields',
       'loginSuccess': 'Login successful',
-
       'register': 'Register',
       'name': 'Name',
       'confirmPassword': 'Confirm Password',
@@ -519,7 +524,6 @@ class LocaleHelper {
       'accountCreated': 'Account created successfully',
       'doctorAccountCreated': 'Doctor account created successfully',
       'patientAccountCreated': 'Patient account created successfully',
-
       'send': 'Send',
       'verify': 'Verify',
       'verifyCode': 'Enter verification code',
@@ -531,7 +535,6 @@ class LocaleHelper {
       'completeFields': 'Please complete all fields',
       'codeSent': 'Verification code sent',
       'passwordChanged': 'Password changed successfully',
-
       'loginAdminTitle': 'System Admin Login',
       'loginDoctorTitle': 'Doctor Login',
       'loginPatientTitle': 'Patient Login',
@@ -541,8 +544,7 @@ class LocaleHelper {
       'forgotPasswordTitle': 'Forgot Password?',
       'verifyCodeTitle': 'Enter Verification Code',
       'resetPasswordTitle': 'Reset Password',
-
-      'success': 'Success',
+      'success': 'Operation Added Successfully',
       'warning': 'Warning',
       'loading': 'Loading...',
       'tryAgain': 'Try Again',
@@ -554,7 +556,6 @@ class LocaleHelper {
       'back': 'Back',
       'next': 'Next',
       'done': 'Done',
-
       'dashboard': 'Home',
       'personal_information': 'Personal Information',
       'medical_history': 'Medical History',
@@ -640,19 +641,15 @@ class LocaleHelper {
       'downloadImage': 'Download Image',
       'viewImage': 'View Image',
       "appointments": "Appointments",
-
       "book_appointment": "Book Appointment",
       "select_doctor": "Select Doctor",
       "select_date": "Select Date",
       "select_time": "Select Time",
       "confirm_booking": " Book Appointment",
-
       "no_appointments": "No appointments yet",
-
       "time": "Time",
       "search_doctor": "Search doctor",
       "booking_hint": "Select the appointment details that suit you",
-
       "booking_subtitle":
           "Choose doctor, date and time to book your appointment",
       "medicalRecords": "Medical Records",
@@ -733,7 +730,6 @@ class LocaleHelper {
       "edit_chronic_diseases": "Edit Chronic Diseases",
       "edit_allergies": "Edit Allergies",
       "edit_surgeries": "Edit Surgeries",
-
       "doctorDashboard": "Dashboard",
       "doctorAppointments": "Appointments",
       "doctorPatients": "Patients",
@@ -754,9 +750,7 @@ class LocaleHelper {
       "searchByNameOrId": "Search by name or ID",
       "completedLabel": "Completed",
       "waitingLabel": "Waiting",
-
       "noSpecialization": "No Specialization",
-
       "appointmentsPageTitle": "Appointments",
       "upcomingTab": "Upcoming",
       "pastTab": "Past",
@@ -775,7 +769,6 @@ class LocaleHelper {
       "radiologyImage": "Radiology Image",
       "prescriptionImage": "Prescription Image",
       "addRecord": "Add Record",
-
       "no_radiology_records": "No Radiology Records Found",
       "medicalLicense": "Medical License",
       "selectBirthDate": "Select Birth Date",
@@ -808,11 +801,9 @@ class LocaleHelper {
       "patient_not_found": "Patient not found",
       "medicalRecordDetails": "Medical Record Details",
       "enterPatientId": "Please enter patient ID",
-
       "enterAtLeastOneOtherField": "Please enter at least one other field",
       "addRecordButton": "+ Add Record",
       "enterAtLeastOneOtherField_en": "Please enter at least one other field",
-
       "appointmentCanceled": "This appointment has been canceled",
       "appointmentDoesNotMatchPatient":
           "Appointment ID does not match the patient",
@@ -825,7 +816,6 @@ class LocaleHelper {
       "addSurgeryButton": "Add Surgery +",
       'records': 'Records',
       "noMedicalRecordsFound": "No medical records found",
-
       "search_patient": "Search Patient",
       "enter_national_id": "Enter National ID",
       "surgery": "Surgery",
@@ -836,7 +826,6 @@ class LocaleHelper {
       "no_surgeries": "No surgeries",
       "no_recent_visits": "No recent visits",
       "searchByName": "Search by name",
-      'invalidCredentials': 'Invalid email or password',
       'error': 'Unexpected error occurred',
       'invalidCode': 'Invalid verification code',
       'resetFailed': 'Password reset failed',
@@ -853,16 +842,58 @@ class LocaleHelper {
       'currentPassword': 'Current Password',
       'weakPasswordHint':
           'Password must be at least 8 characters and contain an uppercase letter and a number',
-          "registeredSuccessfully": "Registered Successfully",
-  "registrationSubmitted": "Registration Submitted",
-  "pendingApprovalMessage": "Your account is pending admin approval. You will be notified when approved.",
-  "ok": "OK",
-  "licenseAlreadyExists": "This medical license is already registered",
-"ssnAlreadyExists": "This national ID is already registered",
-"emailAlreadyExists": "This email is already registered",
-"accountAlreadyExists": "This account is already registered",
-"missedLabel": "Missed",
-"alreadyBooked": "You already have a booking with this doctor on this date",
+      "registeredSuccessfully": "Registered Successfully",
+      "registrationSubmitted": "Registration Submitted",
+      "pendingApprovalMessage":
+          "Your account is pending admin approval. You will be notified when approved.",
+      "ok": "OK",
+      "licenseAlreadyExists": "This medical license is already registered",
+      "ssnAlreadyExists": "This national ID is already registered",
+      "emailAlreadyExists": "This email is already registered",
+      "accountAlreadyExists": "This account is already registered",
+      "missedLabel": "Missed",
+      "alreadyBooked":
+          "You already have a booking with this doctor on this date",
+      'medibot_title': 'MediBot',
+      'medibot_online': 'Online · Secure session',
+      'medibot_welcome': 'Welcome to MediBot',
+      'medibot_welcome_sub':
+          'Your intelligent healthcare companion.\nHow can I help you today?',
+      'medibot_ai_assistant': 'AI Medical Assistant',
+      'medibot_hint': 'Ask MediBot anything...',
+      'medibot_quick_1': 'When is my next appointment?',
+      'medibot_quick_2': 'Refill my prescription',
+      'medibot_quick_3': 'Explain my last lab report',
+      'medibot_quick_4': 'Find a specialist near me',
+      'medibot_attach_gallery': 'Gallery',
+      'medibot_attach_camera': 'Camera',
+      'medibot_attach_file': 'File',
+      'medibot_analyze_image': 'Please analyze this image.',
+      'medibot_error': 'Something went wrong. Please try again.',
+      'medibot_connection_error':
+          'Connection error. Please check your internet.',
+      'chooseArea': 'Choose Area',
+      'fileSavedAt': 'File Saved At',
+      'downloadSuccess': 'Download Successful',
+      'select': 'Select',
+      'logout_confirm_title': 'Log Out',
+      'logout_confirm_message':
+          'Are you sure you want to log out of your account?',
+      "invalidCredentials": "Current password is incorrect",
+      "onboard_title_1": "Welcome!",
+      "onboard_desc_1":
+          "Book your appointments, access your medical records, and manage your healthcare with ease.",
+      "onboard_title_2": "Your Medical Records, Always With You",
+      "onboard_desc_2":
+          "View your prescriptions, lab results, and complete medical history anytime, anywhere.",
+      "onboard_title_3": "Schedule Your First Appointment",
+      "onboard_desc_3":
+          "Choose a suitable time and date to meet your preferred doctor.",
+      "onboard_skip": "Skip",
+      "onboard_next": "Next",
+      "onboard_get_started": "Get Started!",
+      "invalidHeight": "Height must be between 1 and 250 cm",
+      "invalidWeight": "Weight must be between 1 and 300 kg",
     },
   };
 

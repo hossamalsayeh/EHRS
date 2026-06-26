@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -74,8 +73,8 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
             child: Material(
               color: Colors.transparent,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xff1E1E1E),
                   borderRadius: BorderRadius.circular(12),
@@ -90,14 +89,12 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
                 child: Row(
                   children: [
                     const Icon(Icons.info_outline,
-                        color: Color(0xffFF4D4F), size: 20),
+                        color: Colors.green, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         text,
-                        textAlign: isArabic
-                            ? TextAlign.right
-                            : TextAlign.left,
+                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -122,58 +119,47 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
     });
   }
 
-
-
-
-
-
-
-
-
   Future<void> _submit() async {
-  final patientIdText = _patientIdCtrl.text.trim();
-  final surgeryType = _surgeryTypeCtrl.text.trim();
-  final notes = _notesCtrl.text.trim();
+    final patientIdText = _patientIdCtrl.text.trim();
+    final surgeryType = _surgeryTypeCtrl.text.trim();
+    final notes = _notesCtrl.text.trim();
 
-  if (patientIdText.isEmpty ||
-      surgeryType.isEmpty ||
-      _surgeryDate == null) {
-    showMessage(LocaleHelper.tr('complete_all_fields'));
-    return;
-  }
-
-  final patientId = int.tryParse(patientIdText);
-  if (patientId == null) {
-    showMessage(LocaleHelper.tr('patientNotRegistered'));
-    return;
-  }
-
-  setState(() => _isLoading = true);
-
-  try {
-    final cubit = context.read<SurgeriesCubit>();
-
-    if (widget.surgeryToEdit != null) {
-      await cubit.updateSurgery(
-        surgeryId: widget.surgeryToEdit!.surgeryId,
-        patientId: patientId,
-        surgeryType: surgeryType,
-        date: _surgeryDate!,
-        notes: notes,
-      );
-    } else {
-      await cubit.addSurgery(
-        patientId: patientId,
-        surgeryType: surgeryType,
-        date: _surgeryDate!,
-        notes: notes,
-      );
+    if (patientIdText.isEmpty || surgeryType.isEmpty || _surgeryDate == null) {
+      showMessage(LocaleHelper.tr('complete_all_fields'));
+      return;
     }
-  } finally {
-    if (mounted) setState(() => _isLoading = false);
-  }
-}
 
+    final patientId = int.tryParse(patientIdText);
+    if (patientId == null) {
+      showMessage(LocaleHelper.tr('patientNotRegistered'));
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final cubit = context.read<SurgeriesCubit>();
+
+      if (widget.surgeryToEdit != null) {
+        await cubit.updateSurgery(
+          surgeryId: widget.surgeryToEdit!.surgeryId,
+          patientId: patientId,
+          surgeryType: surgeryType,
+          date: _surgeryDate!,
+          notes: notes,
+        );
+      } else {
+        await cubit.addSurgery(
+          patientId: patientId,
+          surgeryType: surgeryType,
+          date: _surgeryDate!,
+          notes: notes,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   Widget _buildInput(String label, TextEditingController controller,
       {int maxLines = 1, TextInputType? keyboardType}) {
@@ -228,8 +214,7 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
               Text(
                 _surgeryDate == null
                     ? LocaleHelper.tr('select_surgery_date')
-                    : DateFormat('dd/MM/yyyy',
-                            LocaleHelper.currentLanguage)
+                    : DateFormat('dd/MM/yyyy', LocaleHelper.currentLanguage)
                         .format(_surgeryDate!),
               ),
             ],
@@ -254,7 +239,7 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
         if (state is SurgeryActionSuccess) {
           showMessage(LocaleHelper.tr('success'));
           Future.delayed(const Duration(milliseconds: 800), () {
-            if (mounted) Navigator.pop(context); // ✅ يطلع بس لو النجاح
+            if (mounted) Navigator.pop(context);
           });
         }
       },
@@ -277,10 +262,8 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
                   _patientIdCtrl,
                   keyboardType: TextInputType.number,
                 ),
-                _buildInput(
-                    LocaleHelper.tr('surgery_type'), _surgeryTypeCtrl),
-                _buildInput(LocaleHelper.tr('notes'), _notesCtrl,
-                    maxLines: 3),
+                _buildInput(LocaleHelper.tr('surgery_type'), _surgeryTypeCtrl),
+                _buildInput(LocaleHelper.tr('notes'), _notesCtrl, maxLines: 3),
                 _buildDatePicker(),
                 SizedBox(height: resp.h(16)),
                 SizedBox(
@@ -297,8 +280,7 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
                       ),
                     ),
                     child: _isLoading
-                        ? const CircularProgressIndicator(
-                            color: Colors.white)
+                        ? const CircularProgressIndicator(color: Colors.white)
                         : Text(
                             LocaleHelper.tr('addSurgeryButton'),
                             style: TextStyle(fontSize: resp.sp(16)),
@@ -313,4 +295,3 @@ class _AddSurgeryPageState extends State<AddSurgeryPage> {
     );
   }
 }
-

@@ -6,10 +6,14 @@
         android:maxSdkVersion="29"/>
 
     <application
-        android:label="ehr_app"
+        android:label="EHRS"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
+
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false"/>
 
         <activity
             android:name=".MainActivity"
@@ -33,7 +37,6 @@
             android:name="flutterEmbedding"
             android:value="2"/>
 
-        <!-- ✅ FileProvider عشان open_filex يقدر يفتح الملفات على Android 7+ -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -51,7 +54,6 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- ✅ عشان يقدر يفتح أي نوع ملف -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:mimeType="*/*"/>

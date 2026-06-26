@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ehr_app/core/config/app_config.dart';
 import 'package:ehr_app/core/models/medical_record_model.dart';
 import 'package:ehr_app/core/design_system/responsive_helper.dart';
 import 'package:ehr_app/utils/locale_helper.dart';
@@ -22,11 +22,9 @@ class RecordPatientProfilePage extends StatelessWidget {
 
     if (path.startsWith('http')) return path;
 
-    const baseUrl = 'http://192.168.1.17:5175';
+    const baseUrl = AppConfig.serverUrl;
 
-    return path.startsWith('/')
-        ? '$baseUrl$path'
-        : '$baseUrl/$path';
+    return path.startsWith('/') ? '$baseUrl$path' : '$baseUrl/$path';
   }
 
   @override
@@ -45,7 +43,8 @@ class RecordPatientProfilePage extends StatelessWidget {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
     final isLandscape = screenWidth > screenHeight;
-    final minScreenDim = screenHeight < screenWidth ? screenHeight : screenWidth;
+    final minScreenDim =
+        screenHeight < screenWidth ? screenHeight : screenWidth;
     final avatarRadius = minScreenDim * (isLandscape ? 0.22 : 0.16);
     final containerMarginTop = avatarRadius * 1.3;
     final imageOffsetTop = minScreenDim * 0.01;
@@ -88,7 +87,6 @@ class RecordPatientProfilePage extends StatelessWidget {
                   ),
                 ),
               ),
-
               Container(
                 margin: EdgeInsets.only(top: containerMarginTop),
                 padding: EdgeInsets.only(
@@ -102,7 +100,6 @@ class RecordPatientProfilePage extends StatelessWidget {
                 child: Column(
                   children: [
                     SizedBox(height: avatarRadius * 0.5),
-
                     Text(
                       patient.fullName,
                       style: TextStyle(
@@ -110,9 +107,7 @@ class RecordPatientProfilePage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     SizedBox(height: r.h(6)),
-
                     if (patient.address != null && patient.address!.isNotEmpty)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -127,15 +122,13 @@ class RecordPatientProfilePage extends StatelessWidget {
                           ),
                         ],
                       ),
-
                     SizedBox(height: r.h(12)),
-
                     _profileItem(Icons.badge, LocaleHelper.tr('patient_id'),
                         patient.id, r),
                     _profileItem(Icons.person, LocaleHelper.tr('full_name'),
                         patient.fullName, r),
-                    _profileItem(Icons.person_outline, LocaleHelper.tr('gender'),
-                        patient.gender, r),
+                    _profileItem(Icons.person_outline,
+                        LocaleHelper.tr('gender'), patient.gender, r),
                     _profileItem(Icons.cake, LocaleHelper.tr('date_of_birth'),
                         formattedBirth ?? '—', r),
                     _profileItem(Icons.numbers, LocaleHelper.tr('age'),
@@ -164,12 +157,10 @@ class RecordPatientProfilePage extends StatelessWidget {
                       bmi == 0 ? '—' : bmi.toStringAsFixed(1),
                       r,
                     ),
-
                     SizedBox(height: r.h(30)),
                   ],
                 ),
               ),
-
               Positioned(
                 top: imageOffsetTop,
                 left: 0,
@@ -192,8 +183,7 @@ class RecordPatientProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _profileItem(
-      IconData icon, String title, String value, Responsive r) {
+  Widget _profileItem(IconData icon, String title, String value, Responsive r) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: r.h(16), horizontal: r.w(16)),
       margin: EdgeInsets.symmetric(vertical: r.h(6), horizontal: r.w(16)),
@@ -211,12 +201,10 @@ class RecordPatientProfilePage extends StatelessWidget {
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: r.sp(14))),
+                        fontWeight: FontWeight.w600, fontSize: r.sp(14))),
                 SizedBox(height: r.h(4)),
                 Text(value,
-                    style: TextStyle(
-                        color: Colors.grey, fontSize: r.sp(13))),
+                    style: TextStyle(color: Colors.grey, fontSize: r.sp(13))),
               ],
             ),
           ),
@@ -225,5 +213,3 @@ class RecordPatientProfilePage extends StatelessWidget {
     );
   }
 }
-
-
